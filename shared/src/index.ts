@@ -106,11 +106,13 @@ export interface PageMeta {
   description: string;
   version: string; // 保存时自动递增（如 1.0.0 → 1.0.1）
   prevVersion?: string; // 记录上一版本号，供回滚
-  /** 网格设置（v2.3.0 可视可选网格：列数 / 行高 / 常显） */
+  /** 网格设置（v2.3.0 可视可选网格：列数 / 行高 / 常显；v2.15.0 新增页面宽度与最大高度） */
   grid?: {
     cols: number;
     rowHeight: number;
     showAlways: boolean;
+    maxWidth?: number;
+    maxHeight?: number;
   };
 }
 

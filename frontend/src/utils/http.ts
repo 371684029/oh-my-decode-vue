@@ -6,7 +6,7 @@ import { ElMessage } from 'element-plus';
  * - 统一注入 baseURL 与可选 X-Api-Key
  * - 统一错误降级：后端不可达 / 认证失败 / 业务错误 → 全局提示
  */
-const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:3001/api';
+const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 const API_KEY = import.meta.env.VITE_API_KEY ?? '';
 
 export const http = axios.create({

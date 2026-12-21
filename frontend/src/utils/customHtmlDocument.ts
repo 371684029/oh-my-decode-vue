@@ -1,17 +1,36 @@
+import DOMPurify from 'dompurify';
 import type { LayerConfig } from '../types/designer';
 import { sanitizeCss } from './sanitizeCss';
 
-/**
- * 自定义 HTML 文档。设计器 iframe 与出码 srcdoc 都走这里，保证预览和导出一致。
- * htmlCode 去掉 script 与内联事件；生命周期脚本只放进独立的 script 块。
- */
-export function sanitizeHtmlFragment(html: string): string {
-  const stripped = String(html ?? '')
+const FORBID_TAGS = ['script', 'iframe', 'object', 'embed', 'base'];
+const FORBID_ATTR = ['srcdoc'];
+
+/** Node / SSR 无 DOM 环境的兜底清洗（仅在 DOMPurify.isSupported 为 false 时启用） */
+function fallbackSanitizeHtml(html: string): string {
+  return String(html ?? '')
     .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
     .replace(/<script\b[^>]*>[\s\S]*$/gi, '')
+    .replace(/<(iframe|object|embed|base)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<(iframe|object|embed|base)\b[^>]*\/?>/gi, '')
     .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/\s+srcdoc\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|src|action)\s*=\s*(["']?)\s*(?:javascript|&#x0*6a;|&#0*106;)[^"'\s>]*\2/gi, '$1=""')
     .replace(/javascript\s*:/gi, '');
-  return stripped;
+}
+
+/**
+ * 自定义 HTML 文档。设计器 iframe 与出码 srcdoc 都走这里，保证预览和导出一致。
+ * 浏览器环境走 DOMPurify.sanitize；无 DOM 环境（如 Node 单测）降级到严格正则清洗。
+ */
+export function sanitizeHtmlFragment(html: string): string {
+  const raw = String(html ?? '');
+  if (typeof DOMPurify?.sanitize === 'function' && DOMPurify.isSupported) {
+    return DOMPurify.sanitize(raw, {
+      FORBID_TAGS,
+      FORBID_ATTR
+    });
+  }
+  return fallbackSanitizeHtml(raw);
 }
 
 /** 避免用户脚本里的闭合标签提前结束 srcdoc 中的 script。 */

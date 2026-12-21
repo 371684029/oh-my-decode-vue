@@ -16,6 +16,7 @@
             class="material-item pro-item"
             draggable="true"
             @dragstart="handleDragStart($event, item)"
+            @dragend="handleDragEnd"
             @click="handleClickAdd(item)"
           >
             <el-icon class="material-icon"><component :is="item.icon" /></el-icon>
@@ -31,6 +32,7 @@
             class="material-item element-item"
             draggable="true"
             @dragstart="handleDragStart($event, item)"
+            @dragend="handleDragEnd"
             @click="handleClickAdd(item)"
           >
             <el-icon class="material-icon"><component :is="item.icon" /></el-icon>
@@ -50,6 +52,7 @@
             class="material-item custom-item"
             draggable="true"
             @dragstart="handleDragStart($event, item)"
+            @dragend="handleDragEnd"
             @click="handleClickAdd(item)"
           >
             <el-icon class="material-icon"><component :is="item.icon" /></el-icon>
@@ -84,6 +87,7 @@ import { MATERIAL_REGISTRY } from '../registry/materials';
 import { listCustomMaterials } from '../registry/materialRegistry';
 import type { MaterialItem } from '../types/designer';
 import { useDesignerStore } from '../stores/designerStore';
+import { setDraggingMaterialSize } from '../utils/gridGeometry';
 import LayerTree from './LayerTree.vue';
 import LayerManager from './LayerManager.vue';
 import PageStatePanel from './PageStatePanel.vue';
@@ -100,9 +104,14 @@ const elementMaterials = computed(() => MATERIAL_REGISTRY.filter((m) => m.catego
 const customMaterials = computed(() => listCustomMaterials());
 
 const handleDragStart = (event: DragEvent, item: MaterialItem) => {
+  setDraggingMaterialSize(item.defaultLayout);
   if (event.dataTransfer) {
     event.dataTransfer.setData('application/json', JSON.stringify(item));
   }
+};
+
+const handleDragEnd = () => {
+  setDraggingMaterialSize(null);
 };
 
 const handleClickAdd = (item: MaterialItem) => {
@@ -112,7 +121,7 @@ const handleClickAdd = (item: MaterialItem) => {
 
 <style scoped>
 .material-panel {
-  width: 280px;
+  width: 300px;
   background-color: #ffffff;
   border-right: 1px solid #e4e7ed;
   display: flex;
@@ -134,6 +143,9 @@ const handleClickAdd = (item: MaterialItem) => {
   flex: 1;
   display: flex;
   flex-direction: column;
+}
+.material-tabs :deep(.el-tabs__item) {
+  padding: 0 10px;
 }
 .material-grid {
   display: grid;
@@ -171,7 +183,9 @@ const handleClickAdd = (item: MaterialItem) => {
 .material-label {
   font-size: 12px;
   text-align: center;
-  word-break: break-all;
+  line-height: 1.35;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 .custom-item:hover {
   border-color: #e6a23c;

@@ -148,5 +148,11 @@ onUnmounted(() => {
 <style scoped>
 .pro-form-wrapper {
   width: 100%;
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  background: #fff;
+  padding: 12px;
+  border-radius: 4px;
 }
 </style>

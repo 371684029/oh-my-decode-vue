@@ -7,7 +7,7 @@ export const MATERIAL_REGISTRY: MaterialItem[] = [
     label: '高端表格 (ProTable)',
     icon: 'Grid',
     category: 'pro',
-    defaultLayout: { w: 12, h: 6 },
+    defaultLayout: { w: 12, h: 4 },
     defaultProps: {
       border: true,
       stripe: true,
@@ -44,7 +44,7 @@ export const MATERIAL_REGISTRY: MaterialItem[] = [
     label: '高端表单 (ProForm)',
     icon: 'DocumentChecked',
     category: 'pro',
-    defaultLayout: { w: 12, h: 5 },
+    defaultLayout: { w: 12, h: 4 },
     defaultProps: {
       labelWidth: '100px',
       layout: 'horizontal',
@@ -94,7 +94,7 @@ export const MATERIAL_REGISTRY: MaterialItem[] = [
     label: '按钮 (Button)',
     icon: 'Pointer',
     category: 'element',
-    defaultLayout: { w: 2, h: 2 },
+    defaultLayout: { w: 3, h: 1 },
     defaultProps: {
       type: 'primary',
       text: '操作按钮',
@@ -107,7 +107,7 @@ export const MATERIAL_REGISTRY: MaterialItem[] = [
     label: '输入框 (Input)',
     icon: 'EditPen',
     category: 'element',
-    defaultLayout: { w: 4, h: 2 },
+    defaultLayout: { w: 4, h: 1 },
     defaultProps: {
       placeholder: '请输入内容...',
       clearable: true
@@ -131,7 +131,7 @@ export const MATERIAL_REGISTRY: MaterialItem[] = [
     label: '标签 (Tag)',
     icon: 'PriceTag',
     category: 'element',
-    defaultLayout: { w: 2, h: 2 },
+    defaultLayout: { w: 2, h: 1 },
     defaultProps: {
       text: '标签内容',
       type: 'success',
@@ -144,7 +144,7 @@ export const MATERIAL_REGISTRY: MaterialItem[] = [
     label: '警告提示 (Alert)',
     icon: 'Warning',
     category: 'element',
-    defaultLayout: { w: 6, h: 3 },
+    defaultLayout: { w: 6, h: 1 },
     defaultProps: {
       title: '温馨提示信息',
       type: 'info',
@@ -158,7 +158,7 @@ export const MATERIAL_REGISTRY: MaterialItem[] = [
     label: '开关 (Switch)',
     icon: 'Switch',
     category: 'element',
-    defaultLayout: { w: 2, h: 2 },
+    defaultLayout: { w: 3, h: 1 },
     defaultProps: {
       value: true,
       activeText: '开启',

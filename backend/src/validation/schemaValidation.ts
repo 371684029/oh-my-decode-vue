@@ -3,8 +3,22 @@ import { z } from 'zod';
 /**
  * Schema 落盘强校验 (Zod)
  * 在写入本地 .json 文件前对 PageSchema 结构做完整校验，
- * 并对自定义脚本/HTML 字段做长度上限约束，防止异常/超大负载落盘。
+ * 并对自定义脚本/HTML 字段长度与节点树嵌套深度做上限约束，防止异常/超大负载落盘。
  */
+
+export const MAX_SCHEMA_DEPTH = 5;
+
+/** 递归计算节点树最大嵌套深度（节点层数：叶子 = 1） */
+export function maxNodeDepth(nodes: ReadonlyArray<{ children?: unknown }> | undefined, depth = 1): number {
+  if (!nodes || nodes.length === 0) return depth;
+  let deepest = depth;
+  for (const node of nodes) {
+    const children = Array.isArray(node?.children) ? (node.children as Array<{ children?: unknown }>) : undefined;
+    const childDepth = children && children.length > 0 ? maxNodeDepth(children, depth + 1) : depth;
+    deepest = Math.max(deepest, childDepth);
+  }
+  return deepest;
+}
 
 /** 文件名与生成标识符：拒绝路径分隔符与 `..` */
 const safeIdSchema = z
@@ -23,7 +37,6 @@ const layoutSchema = z.object({
   i: safeIdSchema
 });
 
-// 自引用节点 schema（嵌套容器 children）
 const actionNodeSchema = z.object({
   id: z.string().min(1).max(100),
   type: z.enum(['reload_data', 'open_dialog', 'close_dialog', 'toggle_loading', 'show_message', 'set_state']),
@@ -56,7 +69,23 @@ const materialRefSchema = z
   })
   .optional();
 
-const componentNodeSchema: z.ZodType<any> = z.lazy(() =>
+export interface ValidatedComponentNode {
+  id: string;
+  type: string;
+  label: string;
+  layout: z.infer<typeof layoutSchema>;
+  props: Record<string, unknown>;
+  attrs: Record<string, unknown>;
+  config?: Record<string, unknown>;
+  style: Record<string, unknown>;
+  events: Record<string, z.infer<typeof eventRuleSchema>>;
+  apiBinding?: z.infer<typeof apiBindingSchema>;
+  visibleWhen?: string;
+  materialRef?: z.infer<typeof materialRefSchema>;
+  children?: ValidatedComponentNode[];
+}
+
+const componentNodeSchema: z.ZodType<ValidatedComponentNode> = z.lazy(() =>
   z.object({
     id: safeIdSchema,
     type: z.string().min(1).max(100),
@@ -97,27 +126,48 @@ const layerConfigSchema = z.object({
   children: z.array(componentNodeSchema).default([])
 });
 
-export const pageSchemaValidator = z.object({
-  id: safeIdSchema,
-  title: z.string().max(200),
-  type: z.enum(['page', 'component']),
-  meta: z.object({
-    author: z.string().max(200),
-    description: z.string().max(2000),
-    version: z.string().max(50),
-    prevVersion: z.string().max(50).optional(),
-    grid: z
-      .object({
-        cols: z.number(),
-        rowHeight: z.number(),
-        showAlways: z.boolean()
-      })
-      .optional()
-  }),
-  state: z.record(z.string(), z.unknown()).default({}),
-  children: z.array(componentNodeSchema).default([]),
-  layers: z.array(layerConfigSchema).optional()
-});
+export const pageSchemaValidator = z
+  .object({
+    id: safeIdSchema,
+    title: z.string().max(200),
+    type: z.enum(['page', 'component']),
+    meta: z.object({
+      author: z.string().max(200),
+      description: z.string().max(2000),
+      version: z.string().max(50),
+      prevVersion: z.string().max(50).optional(),
+      grid: z
+        .object({
+          cols: z.number(),
+          rowHeight: z.number(),
+          showAlways: z.boolean(),
+          maxWidth: z.number().positive().max(20000).optional(),
+          maxHeight: z.number().positive().max(20000).optional()
+        })
+        .optional()
+    }),
+    state: z.record(z.string(), z.unknown()).default({}),
+    children: z.array(componentNodeSchema).default([]),
+    layers: z.array(layerConfigSchema).optional()
+  })
+  .superRefine((schema, ctx) => {
+    if (maxNodeDepth(schema.children) > MAX_SCHEMA_DEPTH) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['children'],
+        message: `schema nesting depth exceeds limit of ${MAX_SCHEMA_DEPTH}`
+      });
+    }
+    schema.layers?.forEach((layer, idx) => {
+      if (maxNodeDepth(layer.children) > MAX_SCHEMA_DEPTH) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['layers', idx, 'children'],
+          message: `layer nesting depth exceeds limit of ${MAX_SCHEMA_DEPTH}`
+        });
+      }
+    });
+  });
 
 export type ValidatedPageSchema = z.infer<typeof pageSchemaValidator>;
 

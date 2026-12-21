@@ -145,6 +145,12 @@ onUnmounted(() => {
 <style scoped>
 .pro-table-wrapper {
   width: 100%;
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  background: #fff;
+  padding: 8px;
+  border-radius: 4px;
 }
 .pagination-bar {
   margin-top: 10px;

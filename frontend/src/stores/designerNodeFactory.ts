@@ -175,3 +175,19 @@ export function createLayer(
     children: []
   };
 }
+
+/** 容器内新建子节点（默认放置于 0,0 且不带顶层默认事件） */
+export function createChildNodeFromMaterial(material: MaterialItem): ComponentNode {
+  const id = generateUniqueId(material.type);
+  return {
+    id,
+    type: material.type,
+    label: material.label,
+    layout: { x: 0, y: 0, w: material.defaultLayout.w, h: material.defaultLayout.h, i: id },
+    props: cloneJson(material.defaultProps || {}),
+    attrs: cloneJson(material.defaultAttrs || {}),
+    config: material.defaultConfig ? cloneJson(material.defaultConfig) : undefined,
+    style: {},
+    events: {}
+  };
+}

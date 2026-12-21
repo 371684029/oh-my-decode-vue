@@ -259,22 +259,11 @@ export interface ComponentPermissionRule {
 ```
 
 #### B. 沙箱安全的表达式解析引擎 (Safe Rule Evaluator)
-避免使用危险的 `eval()`，采用安全作用域解析器（如 `expr-eval` 或基于 AST 的表达式执行）：
+严禁使用 `eval()` 或 `new Function()`（见红线 **R04**），必须复用自研受限递归下降解释器（现已落地于 `frontend/src/utils/expression/`）：
 
-```typescript
-export function evaluateCondition(expression: string, contextScope: Record<string, any>): boolean {
-  try {
-    // 构建受控的作用域函数
-    const keys = Object.keys(contextScope);
-    const values = Object.values(contextScope);
-    const fn = new Function(...keys, `return Boolean(${expression});`);
-    return fn(...values);
-  } catch (e) {
-    console.warn(`Condition evaluation failed for "${expression}":`, e);
-    return true; // 报错时默认兜底显示，保障可用性
-  }
-}
-```
+- 只解析词法白名单与安全运算节点，拒绝函数调用与赋值。
+- 显式拦截 `__proto__`、`prototype`、`constructor` 等原型链敏感属性。
+- 求值异常或条件非法时按安全策略降级（显隐默认保留可见，条件动作默认跳过执行）。
 
 #### C. Vue 3 动态权限指令 (`v-permission`)
 封装 Vue 3 全局指令 `v-permission="'user:salary:view'"`，内部与 Pinia 用户 Store 联动，无权限时自动销毁 DOM 或置灰禁用。

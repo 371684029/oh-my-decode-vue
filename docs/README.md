@@ -77,3 +77,6 @@ docs/
 | 2026-11-20 | 初版索引 + spec-red-green-lines |
 | 2026-11-20 | 增 spec-doc-conventions、implemented/roadmap 子索引、2.9.0 plan、读者路径 |
 | 2026-11-20 | CORE_DEBT_ROUNDS 迁出自 README，根 README 精简 |
+| 2026-12-20 | 归档 [PROJECT_AUDIT_2026-12.md](./implemented/PROJECT_AUDIT_2026-12.md)；同步 [spec-red-green-lines.md](./spec-red-green-lines.md) M05–M10；新增 [2.12.0_PLAN.md](./roadmap/2.12.0_PLAN.md) 与 [2.13.0_PLAN.md](./roadmap/2.13.0_PLAN.md) |
+| 2026-12-20 | 新增 [2.14.0_PLAN.md](./roadmap/2.14.0_PLAN.md)（画布操作细节、紧凑默认值、网格对齐修复与开源参考） |
+| 2026-12-20 | 更新 [spec-red-green-lines.md](./spec-red-green-lines.md) 新增红线 R07；新增 [2.15.0_PLAN.md](./roadmap/2.15.0_PLAN.md) |

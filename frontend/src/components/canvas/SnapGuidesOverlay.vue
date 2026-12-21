@@ -4,22 +4,24 @@
       v-for="(xCol, index) in xLines"
       :key="'x-' + index"
       class="snap-guide-line snap-guide-line-v"
-      :style="{ left: `calc(${(xCol / colNum) * 100}% - 1px)` }"
+      :style="{ left: colLeftCalc(xCol, colNum) }"
     >
-      <span class="snap-badge">网格 Column {{ xCol }}</span>
+      <span class="snap-badge">列 {{ xCol }}</span>
     </div>
     <div
       v-for="(yRow, index) in yLines"
       :key="'y-' + index"
       class="snap-guide-line snap-guide-line-h"
-      :style="{ top: `${yRow * rowHeight}px` }"
+      :style="{ top: `${rowTopPx(yRow, rowHeight)}px` }"
     >
-      <span class="snap-badge">网格 Row {{ yRow }}</span>
+      <span class="snap-badge">行 {{ yRow }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { colLeftCalc, rowTopPx } from '../../utils/gridGeometry';
+
 defineProps<{
   xLines: number[];
   yLines: number[];
@@ -33,7 +35,7 @@ defineProps<{
   pointer-events: none;
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 4;
 }
 .snap-guide-line {
   position: absolute;
@@ -51,12 +53,14 @@ defineProps<{
 }
 .snap-badge {
   position: absolute;
-  top: 0;
+  top: 2px;
   left: 4px;
   font-size: 10px;
+  line-height: 14px;
   background: #f56c6c;
   color: #fff;
   padding: 0 4px;
   border-radius: 2px;
+  white-space: nowrap;
 }
 </style>

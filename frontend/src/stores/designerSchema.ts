@@ -106,3 +106,15 @@ export function rewriteActionTargets(root: ComponentNode, idMap: Map<string, str
   };
   rewriteTargets(root);
 }
+
+/** 递归查找包含指定 id 节点的父数组，供删除/移动节点复用 */
+export function findContainingList(nodes: ComponentNode[], id: string): ComponentNode[] | null {
+  if (nodes.some((node) => node.id === id)) return nodes;
+  for (const node of nodes) {
+    if (node.children) {
+      const found = findContainingList(node.children, id);
+      if (found) return found;
+    }
+  }
+  return null;
+}

@@ -3,7 +3,7 @@
     <div class="logo">
       <el-icon class="logo-icon"><Platform /></el-icon>
       <span class="logo-text">Low-Code Studio</span>
-      <el-tag size="small" type="primary" effect="plain" style="margin-left: 10px">v2.3.0</el-tag>
+      <el-tag size="small" type="primary" effect="plain" style="margin-left: 10px">v{{ appVersion }}</el-tag>
     </div>
     <div class="header-actions">
       <el-button-group class="history-btn-group">
@@ -66,6 +66,7 @@ const emit = defineEmits<{
 }>();
 
 const designerStore = useDesignerStore();
+const appVersion = __APP_VERSION__;
 </script>
 
 <style scoped>

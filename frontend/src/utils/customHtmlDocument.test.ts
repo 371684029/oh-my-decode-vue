@@ -1,9 +1,10 @@
-import { describe, expect, test } from 'vitest';
-import { buildCustomHtmlSrcdoc } from './customHtmlDocument';
+import { describe, expect, test, vi } from 'vitest';
+import DOMPurify from 'dompurify';
+import { buildCustomHtmlSrcdoc, sanitizeHtmlFragment } from './customHtmlDocument';
 import { generateVueSFC } from './codeGenerator';
 import type { PageSchema } from '../types/designer';
 
-describe('buildCustomHtmlSrcdoc', () => {
+describe('sanitizeHtmlFragment & buildCustomHtmlSrcdoc', () => {
   test('html 里的 script 被去掉，生命周期脚本不能提前闭合', () => {
     const doc = buildCustomHtmlSrcdoc({
       props: {
@@ -15,6 +16,49 @@ describe('buildCustomHtmlSrcdoc', () => {
     expect(doc).toContain('<b>ok</b>');
     expect(doc).toContain('<\\/script>');
     expect(doc).not.toContain('</SCRIPT>');
+  });
+
+  test('兜底清洗移除内联事件、危险标签与 javascript: 链接', () => {
+    const dirty = [
+      '<img src="x" onerror="alert(1)">',
+      '<svg onload=alert(2)></svg>',
+      '<iframe srcdoc="<script>alert(3)</script>"></iframe>',
+      '<a href="javascript:alert(4)">bad</a>',
+      '<a href="&#x6a;avascript:alert(5)">enc</a>',
+      '<p>safe</p>'
+    ].join('');
+    const clean = sanitizeHtmlFragment(dirty);
+    expect(clean).not.toMatch(/onerror\s*=/i);
+    expect(clean).not.toMatch(/onload\s*=/i);
+    expect(clean).not.toMatch(/<iframe/i);
+    expect(clean).not.toMatch(/srcdoc\s*=/i);
+    expect(clean).not.toMatch(/javascript\s*:/i);
+    expect(clean).not.toMatch(/&#x6a;avascript/i);
+    expect(clean).toContain('<p>safe</p>');
+  });
+
+  test('浏览器环境可用时调用 DOMPurify.sanitize', () => {
+    const mockPurify = DOMPurify as unknown as {
+      isSupported: boolean;
+      sanitize?: (dirty: string, cfg?: Record<string, unknown>) => string;
+    };
+    const prevSupported = mockPurify.isSupported;
+    const prevSanitize = mockPurify.sanitize;
+    const spy = vi.fn(() => '<div>purified</div>');
+    mockPurify.isSupported = true;
+    mockPurify.sanitize = spy;
+    try {
+      const out = sanitizeHtmlFragment('<div onclick="x()">hi</div>');
+      expect(spy).toHaveBeenCalledWith(
+        '<div onclick="x()">hi</div>',
+        expect.objectContaining({ FORBID_TAGS: expect.arrayContaining(['script', 'iframe']) })
+      );
+      expect(out).toBe('<div>purified</div>');
+    } finally {
+      mockPurify.isSupported = prevSupported;
+      if (prevSanitize === undefined) delete mockPurify.sanitize;
+      else mockPurify.sanitize = prevSanitize;
+    }
   });
 
   test('出码 srcdoc 与设计器使用同一份文档', () => {

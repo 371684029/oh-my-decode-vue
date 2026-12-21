@@ -222,12 +222,12 @@ low-code-platform/
 npm install
 ```
 
-> **Node 版本**：建议使用 **Node 20 LTS**（`package.json` `engines.node >=20`）。Node 22 上若本机未装 Visual Studio C++ 工作负载，`better-sqlite3` 可能无法编译原生模块；可用 `nvm use 20` 后再安装。
+> **Node 版本**：建议使用 **Node 20 LTS**（`package.json` `engines.node >=20`）。后端审计日志默认使用可插拔内存适配器，无需编译原生 `better-sqlite3` 即可启动。
 
 ### 2. 启动开发服务器
 
 ```bash
-# 启动后端 REST API 服务 (运行于 http://localhost:3001)
+# 启动后端 REST API 服务 (运行于 http://localhost:3000)
 npm run dev:backend
 
 # 启动前端 Vite 低代码设计器 (运行于 http://localhost:5173)
@@ -246,7 +246,7 @@ npm run build
 ```bash
 npm run typecheck   # 前后端类型检查
 npm run lint        # ESLint（0 error / 0 warning 门槛）
-npm run test        # Vitest：前端 247 项 + 后端 104 项
+npm run test        # Vitest：前端 33 文件 270+ 项 + 后端 11 文件 109 项
 npm run format      # Prettier 全仓格式化
 ```
 

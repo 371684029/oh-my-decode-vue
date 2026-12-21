@@ -14,23 +14,17 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: process.env.E2E_BASE_URL || 'http://localhost:3000',
     trace: 'on-first-retry',
     headless: true
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      command: 'npm --prefix ../backend run dev',
-      url: 'http://localhost:3001/health',
+      command: 'npm --prefix .. run dev',
+      url: process.env.E2E_HEALTH_URL || 'http://localhost:3000/health',
       reuseExistingServer: !process.env.CI,
-      timeout: 90_000
-    },
-    {
-      command: 'npm run dev',
-      url: 'http://localhost:5173',
-      reuseExistingServer: !process.env.CI,
-      timeout: 90_000
+      timeout: 120_000
     }
   ]
 });

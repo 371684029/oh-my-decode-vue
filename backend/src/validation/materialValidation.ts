@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { componentNodeSchema, formatZodErrors, safeIdSchema } from './schemaValidation';
+import { componentNodeSchema, formatZodErrors, maxNodeDepth, MAX_SCHEMA_DEPTH, safeIdSchema } from './schemaValidation';
 
 export { formatZodErrors };
 
@@ -14,17 +14,6 @@ const materialTypeSchema = z
   .min(1)
   .max(100)
   .regex(/^custom-[A-Za-z0-9_-]+$/, 'material type must start with "custom-" and contain only letters, numbers, "_" and "-"');
-
-/** 递归计算 schema 树最大嵌套深度（节点层数：叶子 = 1） */
-function maxDepth(nodes: any[] | undefined, depth = 1): number {
-  if (!nodes || nodes.length === 0) return depth;
-  let deepest = depth;
-  for (const node of nodes) {
-    const childDepth = node?.children ? maxDepth(node.children, depth + 1) : depth;
-    deepest = Math.max(deepest, childDepth);
-  }
-  return deepest;
-}
 
 // ============================================================
 // v2.1.0 契约校验
@@ -88,11 +77,11 @@ export const materialManifestValidator = z
         message: 'composite material must carry a non-empty schema snapshot'
       });
     }
-    if (manifest.schema && maxDepth(manifest.schema) > 5) {
+    if (manifest.schema && maxNodeDepth(manifest.schema) > MAX_SCHEMA_DEPTH) {
       ctx.addIssue({
         code: 'custom',
         path: ['schema'],
-        message: 'schema nesting depth exceeds limit of 5'
+        message: `schema nesting depth exceeds limit of ${MAX_SCHEMA_DEPTH}`
       });
     }
   });

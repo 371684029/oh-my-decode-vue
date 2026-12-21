@@ -182,11 +182,12 @@ export function renderNodeMarkup(node: ComponentNode, indentLevel = 3): string {
     }
 
     case 'el-button': {
+      const btnAttrs = attributesExcept(node.props || {}, node.attrs || {}, ['text']);
       const clickBinding =
         node.events?.click?.enabled && node.events.click.actions.length > 0
           ? ` @click="handleNodeClick('${escapeHtml(node.id)}', 'click', $event)"`
           : '';
-      return `${indent}<el-button${attrStr}${clickBinding}>${renderBoundText(node.props.text, '按钮')}</el-button>\n`;
+      return `${indent}<el-button${btnAttrs}${clickBinding}>${renderBoundText(node.props.text, '按钮')}</el-button>\n`;
     }
 
     case 'el-input':
@@ -308,12 +309,31 @@ export function collectLayerStateDecls(schema: PageSchema): { dialogVisible: str
   return { dialogVisible, loadingVisible };
 }
 
+/** 顶层节点包裹 CSS Grid 定位容器，使导出页面保留画布布局坐标与宽高 */
+function renderTopLevelGridNode(node: ComponentNode, indentLevel: number): string {
+  const indent = ' '.repeat(indentLevel * 2);
+  const x = Math.max(0, Math.round(Number(node.layout?.x ?? 0))) + 1;
+  const y = Math.max(0, Math.round(Number(node.layout?.y ?? 0))) + 1;
+  const w = Math.max(1, Math.round(Number(node.layout?.w ?? 12)));
+  const h = Math.max(1, Math.round(Number(node.layout?.h ?? 1)));
+  const expr = inlineableExpression(node.visibleWhen);
+  const vShow = expr ? ` v-show="${escapeHtml(expr)}"` : '';
+  const inner = renderNodeMarkup(node, indentLevel + 1);
+  return `${indent}<div class="lc-grid-item"${vShow} style="grid-column: ${x} / span ${w}; grid-row: ${y} / span ${h};">\n${inner}${indent}</div>\n`;
+}
+
 /** 渲染主体模板（节点 + 图层），供三种目标复用；输出经格式化管线归一缩进 */
 export function renderPageTemplateBody(schema: PageSchema, baseIndent = 2): string {
   let templateBody = '';
-  (schema.children || []).forEach((child) => {
-    templateBody += renderNodeToTemplate(child, baseIndent);
-  });
+  const children = schema.children || [];
+  if (children.length > 0) {
+    const outerIndent = ' '.repeat(baseIndent * 2);
+    templateBody += `${outerIndent}<div class="lowcode-grid">\n`;
+    children.forEach((child) => {
+      templateBody += renderTopLevelGridNode(child, baseIndent + 1);
+    });
+    templateBody += `${outerIndent}</div>\n`;
+  }
 
   const { extraLayersTemplate } = renderLayers(schema);
 
@@ -326,10 +346,34 @@ export function renderPageTemplateBody(schema: PageSchema, baseIndent = 2): stri
 
 /** 生成页面级样式（供三种目标复用） */
 export function renderPageStyle(schema: PageSchema): string {
+  const cols = schema.meta.grid?.cols && schema.meta.grid.cols > 0 ? Math.round(schema.meta.grid.cols) : 12;
+  const rowHeight =
+    schema.meta.grid?.rowHeight && schema.meta.grid.rowHeight > 0 ? Math.round(schema.meta.grid.rowHeight) : 40;
+  const maxWidth = schema.meta.grid?.maxWidth;
+  const widthRule =
+    typeof maxWidth === 'number' && Number.isFinite(maxWidth) && maxWidth > 0
+      ? `max-width: ${Math.round(maxWidth)}px;\n  margin: 0 auto;\n  `
+      : '';
+  const maxHeight = schema.meta.grid?.maxHeight;
+  const heightRule =
+    typeof maxHeight === 'number' && Number.isFinite(maxHeight) && maxHeight > 0
+      ? `max-height: ${Math.round(maxHeight)}px;\n  overflow-y: auto;`
+      : 'min-height: 100vh;';
   return `.lowcode-page-${safeClassToken(schema.id)} {
-  padding: 24px;
+  ${widthRule}padding: 24px;
   background-color: #f5f7fa;
-  min-height: 100vh;
+  ${heightRule}
+}
+.lowcode-grid {
+  display: grid;
+  grid-template-columns: repeat(${cols}, minmax(0, 1fr));
+  grid-auto-rows: ${rowHeight}px;
+  gap: 8px;
+}
+.lc-grid-item > * {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
 }
 .empty-page {
   text-align: center;

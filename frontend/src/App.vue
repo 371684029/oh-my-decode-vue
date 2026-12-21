@@ -91,10 +91,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
-import { errorMessage } from '@lowcode/shared';
-import { http } from './utils/http';
-import { loadMaterialsFromBackend } from './registry/materialRegistry';
+import { ref, computed, watch } from 'vue';
 import { useDesignerStore } from './stores/designerStore';
 import MaterialList from './components/MaterialList.vue';
 import CanvasContainer from './components/CanvasContainer.vue';
@@ -105,25 +102,22 @@ import CustomHtmlLayerNode from './components/CustomHtmlLayerNode.vue';
 import DesignerHeader from './components/app/DesignerHeader.vue';
 import LoadDialog from './components/app/LoadDialog.vue';
 import LogsDialog from './components/app/LogsDialog.vue';
-import type { AuditLogRow } from './components/app/LogsDialog.vue';
 import LogDiffDialog from './components/app/LogDiffDialog.vue';
 import ApiDocDialog from './components/app/ApiDocDialog.vue';
 import { ElConfigProvider, ElMessage } from 'element-plus';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 import { Loading } from '@element-plus/icons-vue';
 import { applyMockBindings, renderApiMarkdown } from './utils/frontendApi';
-import { saveSchemaWithFallback } from './utils/schemaSave';
-import type { PageSchema } from './types/designer';
 import { nodeEventBus } from './utils/dataSource';
 import { registerModalClose, registerModalOpen } from './utils/shortcutContext';
 import { useDesignerHotkeys } from './composables/useDesignerHotkeys';
+import { useDesignerPersistence } from './composables/useDesignerPersistence';
 
 const designerStore = useDesignerStore();
 const elementLocale = zhCn;
 
 watch(
-  // 手势期间短路：getter 返回常量 ''，避免每次 move/resize 事件做 O(n) 全量 stringify；
-  // 手势结束（layoutGesture → false）时 getter 重新求值，一次性得到最终 schema
+  // 手势期间短路：避免每次 move/resize 事件做 O(n) 全量 stringify
   () => (designerStore.layoutGesture ? '' : JSON.stringify(designerStore.pageSchema)),
   (next, prev) => {
     if (designerStore.layoutGesture) return;
@@ -133,27 +127,29 @@ watch(
 );
 
 const isPreviewMode = ref(false);
-const loadDialogVisible = ref(false);
-const logsDialogVisible = ref(false);
 const exportDialogVisible = ref(false);
 const apiDocVisible = ref(false);
 const apiDocMarkdown = ref('');
-const savedSchemas = ref<Array<{ id: string; title?: string; type?: string }>>([]);
-const logsList = ref<AuditLogRow[]>([]);
 
-const customHtmlLayers = computed(() => {
-  return designerStore.pageSchema.layers?.filter((l) => l.type === 'custom-html') || [];
-});
+const {
+  loadDialogVisible,
+  logsDialogVisible,
+  logDiffDialogVisible,
+  selectedLog,
+  savedSchemas,
+  logsList,
+  isAutoSaving,
+  handleSaveSchema,
+  handleSchemaLoaded,
+  handleSchemaDeleted,
+  handleOpenLoadDialog,
+  handleOpenLogsDialog,
+  handleViewLogDiff
+} = useDesignerPersistence();
 
-const dialogLayers = computed(() => {
-  return designerStore.pageSchema.layers?.filter((l) => l.type === 'dialog') || [];
-});
-
-const loadingLayers = computed(() => {
-  return designerStore.pageSchema.layers?.filter((l) => l.type === 'loading') || [];
-});
-const logDiffDialogVisible = ref(false);
-const selectedLog = ref<AuditLogRow | null>(null);
+const customHtmlLayers = computed(() => designerStore.pageSchema.layers?.filter((l) => l.type === 'custom-html') || []);
+const dialogLayers = computed(() => designerStore.pageSchema.layers?.filter((l) => l.type === 'dialog') || []);
+const loadingLayers = computed(() => designerStore.pageSchema.layers?.filter((l) => l.type === 'loading') || []);
 
 const handleGenerateMockDocs = () => {
   const draft = JSON.parse(JSON.stringify(designerStore.pageSchema));
@@ -172,68 +168,7 @@ const handleGenerateMockDocs = () => {
   apiDocVisible.value = true;
 };
 
-const handleViewLogDiff = (log: AuditLogRow) => {
-  selectedLog.value = log;
-  logDiffDialogVisible.value = true;
-};
-
-// Silent Anti-Crash Auto Save State
-const isAutoSaving = ref(false);
-let autoSaveTimer: ReturnType<typeof setInterval> | null = null;
-
-// 增量保存基线：上次成功落盘的 Schema 快照（v2.4.0 P1-1 增量自动保存）
-const lastSavedSchema = ref<PageSchema | null>(null);
-
-const snapshotSchema = (): PageSchema => JSON.parse(JSON.stringify(designerStore.pageSchema)) as PageSchema;
-
-/**
- * 保存当前页面（v2.4.0 自测修复 #2/#3/#4）：
- * 提交「开始保存时」的快照并以其为增量基线——请求在途期间的编辑不吸收进基线；
- * 无变更跳过；PATCH 携带 baseVersion，版本冲突或失败一次回退全量 POST。
- */
-const saveCurrentSchema = async (): Promise<'saved' | 'skip'> => {
-  const submitted = snapshotSchema();
-  const { mode, baseline } = await saveSchemaWithFallback(submitted, lastSavedSchema.value, {
-    post: async (schema) => {
-      const res = await http.post('/schemas', schema);
-      if (!res.data?.success) throw new Error(res.data?.message || '保存失败');
-      return (res.data.data ?? {}) as { version?: string };
-    },
-    patch: async (id, ops, baseVersion) => {
-      const res = await http.patch(`/schemas/${id}`, { ops, baseVersion });
-      if (!res.data?.success) throw new Error(res.data?.message || '保存失败');
-      return (res.data.data ?? {}) as { version?: string };
-    }
-  });
-  lastSavedSchema.value = baseline;
-  return mode === 'skip' ? 'skip' : 'saved';
-};
-
-const performAutoSave = async () => {
-  if (isAutoSaving.value) return;
-  isAutoSaving.value = true;
-  try {
-    await saveCurrentSchema();
-    autoSaveFailedNotified = false;
-  } catch (err: unknown) {
-    console.error('Auto save failed:', err);
-    // v2.6.0: 自动保存失败时通知用户（节流，避免每次失败都刷屏）
-    if (!autoSaveFailedNotified) {
-      autoSaveFailedNotified = true;
-      ElMessage.warning('自动保存失败，请手动保存以避免丢失更改');
-    }
-  } finally {
-    // Hide loading indicator silently upon completion
-    setTimeout(() => {
-      isAutoSaving.value = false;
-    }, 600);
-  }
-};
-
-let autoSaveFailedNotified = false;
-
-// v2.4.0 P2-1: App 内弹窗(含弹窗图层)开关时同步 activeModalCount,
-// 供画布级快捷键门禁使用; 组件内部弹窗(物料管理等)由 keydown 里的 DOM 兜底覆盖
+// App 内弹窗(含弹窗图层)开关时同步 activeModalCount，供画布级快捷键门禁使用
 watch(
   () =>
     [
@@ -245,79 +180,12 @@ watch(
     ].filter(Boolean).length + dialogLayers.value.filter((layer) => layer.visible).length,
   (next, prev) => {
     const delta = next - (prev ?? 0);
-    for (let i = 0; i < delta; i += 1) {
-      registerModalOpen();
-    }
-    for (let i = 0; i > delta; i -= 1) {
-      registerModalClose();
-    }
+    for (let i = 0; i < delta; i += 1) registerModalOpen();
+    for (let i = 0; i > delta; i -= 1) registerModalClose();
   }
 );
 
 useDesignerHotkeys();
-
-onMounted(() => {
-  // Set 3-minute interval timer (3 * 60 * 1000 ms)
-  const AUTO_SAVE_INTERVAL = 3 * 60 * 1000;
-  autoSaveTimer = setInterval(() => {
-    performAutoSave();
-  }, AUTO_SAVE_INTERVAL);
-
-  // 启动时加载后端已存的自定义物料（后端不可达时静默降级，仅显示内置物料）
-  void loadMaterialsFromBackend();
-});
-
-onUnmounted(() => {
-  if (autoSaveTimer) {
-    clearInterval(autoSaveTimer);
-  }
-});
-
-const handleSaveSchema = async () => {
-  try {
-    const result = await saveCurrentSchema();
-    if (result === 'skip') {
-      ElMessage.info('无变更，已跳过保存');
-    } else {
-      ElMessage.success('Schema 已成功写入后端 .json 文件并持久化留痕 SQLite！');
-    }
-  } catch (err: unknown) {
-    ElMessage.error('保存失败: ' + (errorMessage(err) ?? '未知错误'));
-  }
-};
-
-/** 载入/恢复成功：更新增量保存基线 */
-const handleSchemaLoaded = (schema: PageSchema) => {
-  lastSavedSchema.value = JSON.parse(JSON.stringify(schema)) as PageSchema;
-};
-
-const handleSchemaDeleted = (id: string) => {
-  savedSchemas.value = savedSchemas.value.filter((item) => item.id !== id);
-};
-
-const handleOpenLoadDialog = async () => {
-  try {
-    const res = await http.get('/schemas', { params: { type: 'page' } });
-    if (res.data.success) {
-      savedSchemas.value = res.data.data;
-      loadDialogVisible.value = true;
-    }
-  } catch (err: unknown) {
-    ElMessage.error('获取列表失败: ' + (errorMessage(err) ?? '未知错误'));
-  }
-};
-
-const handleOpenLogsDialog = async () => {
-  try {
-    const res = await http.get('/logs');
-    if (res.data.success) {
-      logsList.value = res.data.data;
-      logsDialogVisible.value = true;
-    }
-  } catch (err: unknown) {
-    ElMessage.error('获取日志失败: ' + (errorMessage(err) ?? '未知错误'));
-  }
-};
 </script>
 
 <style>

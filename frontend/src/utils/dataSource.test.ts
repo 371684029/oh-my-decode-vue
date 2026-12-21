@@ -5,7 +5,8 @@ import {
   ApiExecutor,
   executeActions,
   nodeEventBus,
-  assertFetchableUrl
+  assertFetchableUrl,
+  FETCH_CHECKED_SOURCE
 } from './dataSource';
 import type { ActionNode, ApiBinding } from '../types/designer';
 
@@ -328,5 +329,52 @@ describe('executeActions 事件动作链', () => {
     );
     expect(notify).toHaveBeenCalledWith('error', '刷新数据缺少目标组件');
     expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe('SSRF 防护双实现同源一致性 (assertFetchableUrl vs FETCH_CHECKED_SOURCE)', () => {
+  const cases: Array<{ url: string; allowed: boolean }> = [
+    { url: '/api/users', allowed: true },
+    { url: 'https://api.example.com/users', allowed: true },
+    { url: 'http://127.0.0.1:3000/api/schemas', allowed: true },
+    { url: 'http://169.254.169.254/latest/meta-data/', allowed: false },
+    { url: 'http://metadata.google.internal/computeMetadata/v1/', allowed: false },
+    { url: 'http://0x7f000001/', allowed: false },
+    { url: 'http://2130706433/', allowed: false },
+    { url: 'http://[::ffff:169.254.169.254]/', allowed: false },
+    { url: 'http://[fe80::1]/', allowed: false },
+    { url: 'javascript:alert(1)', allowed: false },
+    { url: 'data:text/html,<h1>x</h1>', allowed: false },
+    { url: 'file:///etc/passwd', allowed: false },
+    { url: '//evil.example.com/path', allowed: false }
+  ];
+
+  // 仅在测试中编译导出产物内嵌的纯 JS 函数，验证其与设计器 TS 版拦截结果一致
+  const embeddedFetchChecked = (fetchStub: typeof fetch) =>
+    new Function('fetch', `${FETCH_CHECKED_SOURCE}; return fetchChecked;`)(fetchStub) as (
+      url: string,
+      init?: RequestInit
+    ) => Promise<Response>;
+
+  test.each(cases)('$url → allowed=$allowed', async ({ url, allowed }) => {
+    let tsAllowed = true;
+    try {
+      assertFetchableUrl(url);
+    } catch {
+      tsAllowed = false;
+    }
+
+    const fetchStub = vi.fn().mockResolvedValue({ ok: true, status: 200, type: 'basic' } as Response);
+    const runEmbedded = embeddedFetchChecked(fetchStub);
+    let embeddedAllowed = true;
+    try {
+      await runEmbedded(url);
+    } catch {
+      embeddedAllowed = false;
+    }
+
+    expect(tsAllowed).toBe(allowed);
+    expect(embeddedAllowed).toBe(allowed);
+    if (!allowed) expect(fetchStub).not.toHaveBeenCalled();
   });
 });

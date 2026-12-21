@@ -1,39 +1,27 @@
 import { ref, computed, type Ref } from 'vue';
 import { useDesignerStore } from '../stores/designerStore';
-
-export type CanvasViewportMode = 'desktop' | 'laptop' | 'tablet' | 'mobile';
+import { DEFAULT_ROW_HEIGHT, GRID_MARGIN, rowPitchPx } from '../utils/gridGeometry';
 
 /**
- * 画布网格几何（v2.4.0 拆分）：视口模式、列数/行高/常显、
- * 列切换重排、淡虚线网格背景与视口宽度样式。
+ * 画布网格几何（v2.4.0 拆分，v2.14.0 统一 GRID_MARGIN 与 CSS Grid 单元格层，v2.15.0 移除多端切换栏并支持可选页面宽度/最大高度）：
+ * 列数/行高/常显/宽度/最大高度、列切换重排与像素级对齐网格层计算。
  */
 export function useCanvasGrid(preview: Ref<boolean>) {
   const designerStore = useDesignerStore();
 
-  const viewportMode = ref<CanvasViewportMode>('desktop');
-
-  const viewportDefaultCols = computed(() => {
-    switch (viewportMode.value) {
-      case 'mobile':
-        return 4;
-      case 'tablet':
-        return 8;
-      default:
-        return 12;
-    }
-  });
-
   const ensureGridMeta = () => {
     const meta = designerStore.pageSchema.meta;
     if (!meta.grid) {
-      meta.grid = { cols: viewportDefaultCols.value, rowHeight: 50, showAlways: false };
+      meta.grid = { cols: 12, rowHeight: DEFAULT_ROW_HEIGHT, showAlways: false };
     }
     return meta.grid;
   };
 
-  const colNum = computed(() => designerStore.pageSchema.meta.grid?.cols ?? viewportDefaultCols.value);
-  const rowHeight = computed(() => designerStore.pageSchema.meta.grid?.rowHeight ?? 50);
+  const colNum = computed(() => designerStore.pageSchema.meta.grid?.cols ?? 12);
+  const rowHeight = computed(() => designerStore.pageSchema.meta.grid?.rowHeight ?? DEFAULT_ROW_HEIGHT);
   const showAlways = computed(() => Boolean(designerStore.pageSchema.meta.grid?.showAlways));
+  const maxWidth = computed(() => designerStore.pageSchema.meta.grid?.maxWidth);
+  const maxHeight = computed(() => designerStore.pageSchema.meta.grid?.maxHeight);
 
   const remapLayouts = (fromCols: number, toCols: number) => {
     if (fromCols === toCols || fromCols <= 0) return;
@@ -69,53 +57,91 @@ export function useCanvasGrid(preview: Ref<boolean>) {
     grid.showAlways = Boolean(val);
   };
 
-  const showGridOverlay = computed(
-    () => !preview.value && (showAlways.value || Boolean(designerStore.layoutGesture))
-  );
-
-  /** 淡虚线网格：SVG 短划线铺在 canvas 背景上 */
-  const gridCanvasStyle = computed(() => {
-    if (!showGridOverlay.value) {
-      return { backgroundColor: '#ffffff' };
+  const onMaxWidthChange = (val: number | null | undefined) => {
+    const grid = ensureGridMeta();
+    const next = typeof val === 'number' && Number.isFinite(val) && val > 0 ? Math.round(val) : undefined;
+    if (grid.maxWidth === next) return;
+    designerStore.recordHistory();
+    if (next === undefined) {
+      delete grid.maxWidth;
+    } else {
+      grid.maxWidth = next;
     }
-    const cols = colNum.value;
-    const rh = rowHeight.value;
-    const svg = encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="${rh}">` +
-        `<path d="M99.5 0 V${rh}" fill="none" stroke="rgba(64,158,255,0.22)" stroke-width="1" stroke-dasharray="3 5"/>` +
-        `<path d="M0 ${rh - 0.5} H100" fill="none" stroke="rgba(64,158,255,0.18)" stroke-width="1" stroke-dasharray="3 5"/>` +
-        `</svg>`
+  };
+
+  const onMaxHeightChange = (val: number | null | undefined) => {
+    const grid = ensureGridMeta();
+    const next = typeof val === 'number' && Number.isFinite(val) && val > 0 ? Math.round(val) : undefined;
+    if (grid.maxHeight === next) return;
+    designerStore.recordHistory();
+    if (next === undefined) {
+      delete grid.maxHeight;
+    } else {
+      grid.maxHeight = next;
+    }
+  };
+
+  /** 拖拽/缩放或外部物料拖入过程中处于“主动操作态” */
+  const isExternalDragging = ref(false);
+  const isGridActive = computed(() => Boolean(designerStore.layoutGesture) || isExternalDragging.value);
+  const showGridOverlay = computed(() => !preview.value && (showAlways.value || isGridActive.value));
+
+  /** 覆盖当前组件与画布高度所需的网格行数 */
+  const gridOverlayRows = computed(() => {
+    const maxBottom = designerStore.activeChildren.reduce(
+      (max, node) => Math.max(max, node.layout.y + node.layout.h),
+      0
     );
+    const targetHeight = maxHeight.value ?? 600;
+    const minVisibleRows = Math.max(1, Math.ceil(targetHeight / rowPitchPx(rowHeight.value)));
+    return Math.max(minVisibleRows, maxBottom + (maxHeight.value ? 1 : 3));
+  });
+
+  const gridOverlayCellCount = computed(() => colNum.value * gridOverlayRows.value);
+
+  /** CSS Grid 单元格层样式：与 vue3-grid-layout-next 共享 exact margin / rowHeight */
+  const gridOverlayStyle = computed(() => {
+    const [mx, my] = GRID_MARGIN;
     return {
-      backgroundColor: '#ffffff',
-      backgroundImage: `url("data:image/svg+xml,${svg}")`,
-      backgroundSize: `calc(100% / ${cols}) ${rh}px`
+      gridTemplateColumns: `repeat(${colNum.value}, minmax(0, 1fr))`,
+      gridAutoRows: `${rowHeight.value}px`,
+      columnGap: `${mx}px`,
+      rowGap: `${my}px`,
+      padding: `${my}px ${mx}px`
     };
   });
 
-  const viewportStyle = computed(() => {
-    switch (viewportMode.value) {
-      case 'laptop':
-        return { width: '1366px', margin: '0 auto' };
-      case 'tablet':
-        return { width: '768px', margin: '0 auto' };
-      case 'mobile':
-        return { width: '375px', margin: '0 auto' };
-      default:
-        return { width: '100%' };
+  const viewportStyle = computed<Record<string, string>>(() => {
+    const base: Record<string, string> = { width: '100%' };
+    if (typeof maxWidth.value === 'number' && maxWidth.value > 0) {
+      base.maxWidth = `${Math.round(maxWidth.value)}px`;
+      base.marginLeft = 'auto';
+      base.marginRight = 'auto';
     }
+    if (typeof maxHeight.value === 'number' && maxHeight.value > 0) {
+      base.maxHeight = `${Math.round(maxHeight.value)}px`;
+      base.minHeight = '0px';
+      base.overflowY = 'auto';
+    }
+    return base;
   });
 
   return {
-    viewportMode,
     colNum,
     rowHeight,
     showAlways,
+    maxWidth,
+    maxHeight,
     onColsPreset,
     onRowHeightChange,
     onShowAlwaysChange,
+    onMaxWidthChange,
+    onMaxHeightChange,
+    isExternalDragging,
+    isGridActive,
     showGridOverlay,
-    gridCanvasStyle,
+    gridOverlayCellCount,
+    gridOverlayStyle,
     viewportStyle
   };
 }

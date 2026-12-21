@@ -92,6 +92,13 @@
             <el-option label="危险" value="danger" />
           </el-select>
         </el-form-item>
+        <el-form-item label="按钮尺寸 (Size)">
+          <el-select v-model="node.props.size" style="width: 100%">
+            <el-option label="大" value="large" />
+            <el-option label="默认" value="default" />
+            <el-option label="小" value="small" />
+          </el-select>
+        </el-form-item>
       </template>
 
       <!-- el-card 属性 -->

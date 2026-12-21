@@ -712,65 +712,79 @@ describe('v2.4.0 重构前字节级基线锁定', () => {
   test('generateVueSFC 完整输出逐字节一致', () => {
     expect(generateVueSFC(buildLockSchema())).toBe(`<template>
   <div class="lowcode-page-page-lock-001">
-    <!-- 高端表单 Component -->
-    <el-form :model="formData_form_lock" label-width="120px">
-      <el-row :gutter="16">
-        <el-col :span="24">
-          <el-form-item label="用户名" prop="username" required>
-            <el-input v-model='formData_form_lock["username"]' placeholder="请输入用户名" style="width: 200px" />
+    <div class="lowcode-grid">
+      <div class="lc-grid-item" style="grid-column: 1 / span 12; grid-row: 1 / span 5;">
+        <!-- 高端表单 Component -->
+        <el-form :model="formData_form_lock" label-width="120px">
+          <el-row :gutter="16">
+            <el-col :span="24">
+              <el-form-item label="用户名" prop="username" required>
+                <el-input v-model='formData_form_lock["username"]' placeholder="请输入用户名" style="width: 200px" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="角色" prop="role">
+                <el-select v-model='formData_form_lock["role"]' placeholder="请选择角色" style="width: 100%">
+                  <el-option label="管理员" value="admin" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="启用" prop="enabled">
+                <el-switch v-model='formData_form_lock["enabled"]' />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="生日" prop="birthday">
+                <el-date-picker v-model='formData_form_lock["birthday"]' type="date" placeholder="请选择日期" style="width: 100%" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-form-item>
+            <el-button type="primary" @click="handleSubmit('form_lock')">提交</el-button>
+            <el-button @click="handleReset('form_lock')">重置</el-button>
           </el-form-item>
-        </el-col>
-        <el-col :span="8">
-          <el-form-item label="角色" prop="role">
-            <el-select v-model='formData_form_lock["role"]' placeholder="请选择角色" style="width: 100%">
-              <el-option label="管理员" value="admin" />
-            </el-select>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item label="启用" prop="enabled">
-            <el-switch v-model='formData_form_lock["enabled"]' />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item label="生日" prop="birthday">
-            <el-date-picker v-model='formData_form_lock["birthday"]' type="date" placeholder="请选择日期" style="width: 100%" />
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-form-item>
-        <el-button type="primary" @click="handleSubmit('form_lock')">提交</el-button>
-        <el-button @click="handleReset('form_lock')">重置</el-button>
-      </el-form-item>
-    </el-form>
-    <!-- 高端表格 Component -->
-    <el-card shadow="always">
-      <el-table :data="tableData_tbl_lock" :border="true" style="width: 100%">
-        <el-table-column prop="id" label="ID" width="80" align="center" sortable />
-        <el-table-column prop="name" label="名称" />
-        <el-table-column label="操作" align="center" width="160">
-          <template #default="scope">
-            <el-button link type="primary" size="small" @click="handleRowAction('tbl_lock', 'view', scope.row)">详情</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <el-pagination
-        v-model:current-page="currentPage_tbl_lock"
-        :page-size="20"
-        layout="total, prev, pager, next"
-        :total="totalCount_tbl_lock"
-        size="small"
-        style="margin-top: 10px; justify-content: flex-end"
-        @current-change="onPage_tbl_lock"
-      />
-    </el-card>
-    <div class="pro-spacer" style="min-height: 32px; width: 100%" aria-hidden="true"></div>
-    <el-progress text="进度文本" :stroke-width="8">进度文本</el-progress>
-    <div style="padding:8px;border:1px dashed #e6a23c;border-radius:4px;color:#b88230">锁定物料（物料 custom-locked-box@1.2.0 未解析）</div>
-    <el-button text="触发" type="primary" @click="handleNodeClick('btn_lock', 'click', $event)">触发</el-button>
+        </el-form>
+      </div>
+      <div class="lc-grid-item" style="grid-column: 1 / span 12; grid-row: 6 / span 6;">
+        <!-- 高端表格 Component -->
+        <el-card shadow="always">
+          <el-table :data="tableData_tbl_lock" :border="true" style="width: 100%">
+            <el-table-column prop="id" label="ID" width="80" align="center" sortable />
+            <el-table-column prop="name" label="名称" />
+            <el-table-column label="操作" align="center" width="160">
+              <template #default="scope">
+                <el-button link type="primary" size="small" @click="handleRowAction('tbl_lock', 'view', scope.row)">详情</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-pagination
+            v-model:current-page="currentPage_tbl_lock"
+            :page-size="20"
+            layout="total, prev, pager, next"
+            :total="totalCount_tbl_lock"
+            size="small"
+            style="margin-top: 10px; justify-content: flex-end"
+            @current-change="onPage_tbl_lock"
+          />
+        </el-card>
+      </div>
+      <div class="lc-grid-item" style="grid-column: 1 / span 12; grid-row: 12 / span 1;">
+        <div class="pro-spacer" style="min-height: 32px; width: 100%" aria-hidden="true"></div>
+      </div>
+      <div class="lc-grid-item" style="grid-column: 1 / span 6; grid-row: 13 / span 2;">
+        <el-progress text="进度文本" :stroke-width="8">进度文本</el-progress>
+      </div>
+      <div class="lc-grid-item" style="grid-column: 7 / span 6; grid-row: 13 / span 2;">
+        <div style="padding:8px;border:1px dashed #e6a23c;border-radius:4px;color:#b88230">锁定物料（物料 custom-locked-box@1.2.0 未解析）</div>
+      </div>
+      <div class="lc-grid-item" style="grid-column: 1 / span 2; grid-row: 15 / span 2;">
+        <el-button type="primary" @click="handleNodeClick('btn_lock', 'click', $event)">触发</el-button>
+      </div>
+    </div>
     <!-- 弹窗图层: 锁定弹窗 -->
     <el-dialog v-model="dialogVisible_layer_lock" title="锁定弹窗标题" width="40%">
-      <el-button text="弹窗按钮文本">弹窗按钮文本</el-button>
+      <el-button>弹窗按钮文本</el-button>
     </el-dialog>
 
   </div>
@@ -937,6 +951,17 @@ onUnmounted(() => {
   background-color: #f5f7fa;
   min-height: 100vh;
 }
+.lowcode-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: 40px;
+  gap: 8px;
+}
+.lc-grid-item > * {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
 .empty-page {
   text-align: center;
   color: #909399;
@@ -974,6 +999,17 @@ onUnmounted(() => {
       padding: 24px;
       background-color: #f5f7fa;
       min-height: 100vh;
+    }
+    .lowcode-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-auto-rows: 40px;
+      gap: 8px;
+    }
+    .lc-grid-item > * {
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
     }
     .empty-page {
       text-align: center;
@@ -1017,65 +1053,79 @@ onUnmounted(() => {
       <p>页面 ID: page_lock_001 | 生成版本: v1.0.0</p>
     </div>
     <div class="lowcode-page-page-lock-001">
-      <!-- 高端表单 Component -->
-      <el-form :model="formData_form_lock" label-width="120px">
-        <el-row :gutter="16">
-          <el-col :span="24">
-            <el-form-item label="用户名" prop="username" required>
-              <el-input v-model='formData_form_lock["username"]' placeholder="请输入用户名" style="width: 200px" />
+      <div class="lowcode-grid">
+        <div class="lc-grid-item" style="grid-column: 1 / span 12; grid-row: 1 / span 5;">
+          <!-- 高端表单 Component -->
+          <el-form :model="formData_form_lock" label-width="120px">
+            <el-row :gutter="16">
+              <el-col :span="24">
+                <el-form-item label="用户名" prop="username" required>
+                  <el-input v-model='formData_form_lock["username"]' placeholder="请输入用户名" style="width: 200px" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="8">
+                <el-form-item label="角色" prop="role">
+                  <el-select v-model='formData_form_lock["role"]' placeholder="请选择角色" style="width: 100%">
+                    <el-option label="管理员" value="admin" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="启用" prop="enabled">
+                  <el-switch v-model='formData_form_lock["enabled"]' />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="生日" prop="birthday">
+                  <el-date-picker v-model='formData_form_lock["birthday"]' type="date" placeholder="请选择日期" style="width: 100%" />
+                </el-form-item>
+              </el-col>
+            </el-row>
+            <el-form-item>
+              <el-button type="primary" @click="handleSubmit('form_lock')">提交</el-button>
+              <el-button @click="handleReset('form_lock')">重置</el-button>
             </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="角色" prop="role">
-              <el-select v-model='formData_form_lock["role"]' placeholder="请选择角色" style="width: 100%">
-                <el-option label="管理员" value="admin" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="启用" prop="enabled">
-              <el-switch v-model='formData_form_lock["enabled"]' />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="生日" prop="birthday">
-              <el-date-picker v-model='formData_form_lock["birthday"]' type="date" placeholder="请选择日期" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item>
-          <el-button type="primary" @click="handleSubmit('form_lock')">提交</el-button>
-          <el-button @click="handleReset('form_lock')">重置</el-button>
-        </el-form-item>
-      </el-form>
-      <!-- 高端表格 Component -->
-      <el-card shadow="always">
-        <el-table :data="tableData_tbl_lock" :border="true" style="width: 100%">
-          <el-table-column prop="id" label="ID" width="80" align="center" sortable />
-          <el-table-column prop="name" label="名称" />
-          <el-table-column label="操作" align="center" width="160">
-            <template #default="scope">
-              <el-button link type="primary" size="small" @click="handleRowAction('tbl_lock', 'view', scope.row)">详情</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-        <el-pagination
-          v-model:current-page="currentPage_tbl_lock"
-          :page-size="20"
-          layout="total, prev, pager, next"
-          :total="totalCount_tbl_lock"
-          size="small"
-          style="margin-top: 10px; justify-content: flex-end"
-          @current-change="onPage_tbl_lock"
-        />
-      </el-card>
-      <div class="pro-spacer" style="min-height: 32px; width: 100%" aria-hidden="true"></div>
-      <el-progress text="进度文本" :stroke-width="8">进度文本</el-progress>
-      <div style="padding:8px;border:1px dashed #e6a23c;border-radius:4px;color:#b88230">锁定物料（物料 custom-locked-box@1.2.0 未解析）</div>
-      <el-button text="触发" type="primary" @click="handleNodeClick('btn_lock', 'click', $event)">触发</el-button>
+          </el-form>
+        </div>
+        <div class="lc-grid-item" style="grid-column: 1 / span 12; grid-row: 6 / span 6;">
+          <!-- 高端表格 Component -->
+          <el-card shadow="always">
+            <el-table :data="tableData_tbl_lock" :border="true" style="width: 100%">
+              <el-table-column prop="id" label="ID" width="80" align="center" sortable />
+              <el-table-column prop="name" label="名称" />
+              <el-table-column label="操作" align="center" width="160">
+                <template #default="scope">
+                  <el-button link type="primary" size="small" @click="handleRowAction('tbl_lock', 'view', scope.row)">详情</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+            <el-pagination
+              v-model:current-page="currentPage_tbl_lock"
+              :page-size="20"
+              layout="total, prev, pager, next"
+              :total="totalCount_tbl_lock"
+              size="small"
+              style="margin-top: 10px; justify-content: flex-end"
+              @current-change="onPage_tbl_lock"
+            />
+          </el-card>
+        </div>
+        <div class="lc-grid-item" style="grid-column: 1 / span 12; grid-row: 12 / span 1;">
+          <div class="pro-spacer" style="min-height: 32px; width: 100%" aria-hidden="true"></div>
+        </div>
+        <div class="lc-grid-item" style="grid-column: 1 / span 6; grid-row: 13 / span 2;">
+          <el-progress text="进度文本" :stroke-width="8">进度文本</el-progress>
+        </div>
+        <div class="lc-grid-item" style="grid-column: 7 / span 6; grid-row: 13 / span 2;">
+          <div style="padding:8px;border:1px dashed #e6a23c;border-radius:4px;color:#b88230">锁定物料（物料 custom-locked-box@1.2.0 未解析）</div>
+        </div>
+        <div class="lc-grid-item" style="grid-column: 1 / span 2; grid-row: 15 / span 2;">
+          <el-button type="primary" @click="handleNodeClick('btn_lock', 'click', $event)">触发</el-button>
+        </div>
+      </div>
       <!-- 弹窗图层: 锁定弹窗 -->
       <el-dialog v-model="dialogVisible_layer_lock" title="锁定弹窗标题" width="40%">
-        <el-button text="弹窗按钮文本">弹窗按钮文本</el-button>
+        <el-button>弹窗按钮文本</el-button>
       </el-dialog>
 
     </div>
@@ -1148,65 +1198,79 @@ onUnmounted(() => {
             <p>页面 ID: page_lock_001 | 生成版本: v1.0.0</p>
           </div>
           <div class="lowcode-page-page-lock-001">
-            <!-- 高端表单 Component -->
-            <el-form :model="formData_form_lock" label-width="120px">
-              <el-row :gutter="16">
-                <el-col :span="24">
-                  <el-form-item label="用户名" prop="username" required>
-                    <el-input v-model='formData_form_lock["username"]' placeholder="请输入用户名" style="width: 200px" />
+            <div class="lowcode-grid">
+              <div class="lc-grid-item" style="grid-column: 1 / span 12; grid-row: 1 / span 5;">
+                <!-- 高端表单 Component -->
+                <el-form :model="formData_form_lock" label-width="120px">
+                  <el-row :gutter="16">
+                    <el-col :span="24">
+                      <el-form-item label="用户名" prop="username" required>
+                        <el-input v-model='formData_form_lock["username"]' placeholder="请输入用户名" style="width: 200px" />
+                      </el-form-item>
+                    </el-col>
+                    <el-col :span="8">
+                      <el-form-item label="角色" prop="role">
+                        <el-select v-model='formData_form_lock["role"]' placeholder="请选择角色" style="width: 100%">
+                          <el-option label="管理员" value="admin" />
+                        </el-select>
+                      </el-form-item>
+                    </el-col>
+                    <el-col :span="12">
+                      <el-form-item label="启用" prop="enabled">
+                        <el-switch v-model='formData_form_lock["enabled"]' />
+                      </el-form-item>
+                    </el-col>
+                    <el-col :span="12">
+                      <el-form-item label="生日" prop="birthday">
+                        <el-date-picker v-model='formData_form_lock["birthday"]' type="date" placeholder="请选择日期" style="width: 100%" />
+                      </el-form-item>
+                    </el-col>
+                  </el-row>
+                  <el-form-item>
+                    <el-button type="primary" @click="handleSubmit('form_lock')">提交</el-button>
+                    <el-button @click="handleReset('form_lock')">重置</el-button>
                   </el-form-item>
-                </el-col>
-                <el-col :span="8">
-                  <el-form-item label="角色" prop="role">
-                    <el-select v-model='formData_form_lock["role"]' placeholder="请选择角色" style="width: 100%">
-                      <el-option label="管理员" value="admin" />
-                    </el-select>
-                  </el-form-item>
-                </el-col>
-                <el-col :span="12">
-                  <el-form-item label="启用" prop="enabled">
-                    <el-switch v-model='formData_form_lock["enabled"]' />
-                  </el-form-item>
-                </el-col>
-                <el-col :span="12">
-                  <el-form-item label="生日" prop="birthday">
-                    <el-date-picker v-model='formData_form_lock["birthday"]' type="date" placeholder="请选择日期" style="width: 100%" />
-                  </el-form-item>
-                </el-col>
-              </el-row>
-              <el-form-item>
-                <el-button type="primary" @click="handleSubmit('form_lock')">提交</el-button>
-                <el-button @click="handleReset('form_lock')">重置</el-button>
-              </el-form-item>
-            </el-form>
-            <!-- 高端表格 Component -->
-            <el-card shadow="always">
-              <el-table :data="tableData_tbl_lock" :border="true" style="width: 100%">
-                <el-table-column prop="id" label="ID" width="80" align="center" sortable />
-                <el-table-column prop="name" label="名称" />
-                <el-table-column label="操作" align="center" width="160">
-                  <template #default="scope">
-                    <el-button link type="primary" size="small" @click="handleRowAction('tbl_lock', 'view', scope.row)">详情</el-button>
-                  </template>
-                </el-table-column>
-              </el-table>
-              <el-pagination
-                v-model:current-page="currentPage_tbl_lock"
-                :page-size="20"
-                layout="total, prev, pager, next"
-                :total="totalCount_tbl_lock"
-                size="small"
-                style="margin-top: 10px; justify-content: flex-end"
-                @current-change="onPage_tbl_lock"
-              />
-            </el-card>
-            <div class="pro-spacer" style="min-height: 32px; width: 100%" aria-hidden="true"></div>
-            <el-progress text="进度文本" :stroke-width="8">进度文本</el-progress>
-            <div style="padding:8px;border:1px dashed #e6a23c;border-radius:4px;color:#b88230">锁定物料（物料 custom-locked-box@1.2.0 未解析）</div>
-            <el-button text="触发" type="primary" @click="handleNodeClick('btn_lock', 'click', $event)">触发</el-button>
+                </el-form>
+              </div>
+              <div class="lc-grid-item" style="grid-column: 1 / span 12; grid-row: 6 / span 6;">
+                <!-- 高端表格 Component -->
+                <el-card shadow="always">
+                  <el-table :data="tableData_tbl_lock" :border="true" style="width: 100%">
+                    <el-table-column prop="id" label="ID" width="80" align="center" sortable />
+                    <el-table-column prop="name" label="名称" />
+                    <el-table-column label="操作" align="center" width="160">
+                      <template #default="scope">
+                        <el-button link type="primary" size="small" @click="handleRowAction('tbl_lock', 'view', scope.row)">详情</el-button>
+                      </template>
+                    </el-table-column>
+                  </el-table>
+                  <el-pagination
+                    v-model:current-page="currentPage_tbl_lock"
+                    :page-size="20"
+                    layout="total, prev, pager, next"
+                    :total="totalCount_tbl_lock"
+                    size="small"
+                    style="margin-top: 10px; justify-content: flex-end"
+                    @current-change="onPage_tbl_lock"
+                  />
+                </el-card>
+              </div>
+              <div class="lc-grid-item" style="grid-column: 1 / span 12; grid-row: 12 / span 1;">
+                <div class="pro-spacer" style="min-height: 32px; width: 100%" aria-hidden="true"></div>
+              </div>
+              <div class="lc-grid-item" style="grid-column: 1 / span 6; grid-row: 13 / span 2;">
+                <el-progress text="进度文本" :stroke-width="8">进度文本</el-progress>
+              </div>
+              <div class="lc-grid-item" style="grid-column: 7 / span 6; grid-row: 13 / span 2;">
+                <div style="padding:8px;border:1px dashed #e6a23c;border-radius:4px;color:#b88230">锁定物料（物料 custom-locked-box@1.2.0 未解析）</div>
+              </div>
+              <div class="lc-grid-item" style="grid-column: 1 / span 2; grid-row: 15 / span 2;">
+                <el-button type="primary" @click="handleNodeClick('btn_lock', 'click', $event)">触发</el-button>
+              </div>
+            </div>
             <!-- 弹窗图层: 锁定弹窗 -->
             <el-dialog v-model="dialogVisible_layer_lock" title="锁定弹窗标题" width="40%">
-              <el-button text="弹窗按钮文本">弹窗按钮文本</el-button>
+              <el-button>弹窗按钮文本</el-button>
             </el-dialog>
 
           </div>
@@ -1365,5 +1429,23 @@ export function registerLightDomElement(tagName = 'custom-page-page-lock-001-lig
 
 export default CustomPageElement;
 `);
+  });
+
+  test('v2.15.0 导出保留栅格坐标、可选宽度居中、最大高度与不泄漏 el-button text 属性', () => {
+    const schema = buildLockSchema();
+    schema.meta.grid = { cols: 8, rowHeight: 48, showAlways: false, maxWidth: 1080, maxHeight: 520 };
+    schema.children[schema.children.length - 1].visibleWhen = '{{ state.flag === true }}';
+
+    const sfc = generateVueSFC(schema);
+    expect(sfc).toContain('max-width: 1080px;');
+    expect(sfc).toContain('margin: 0 auto;');
+    expect(sfc).toContain('max-height: 520px;');
+    expect(sfc).toContain('overflow-y: auto;');
+    expect(sfc).not.toContain('min-height: 100vh;');
+    expect(sfc).toContain('grid-template-columns: repeat(8, minmax(0, 1fr));');
+    expect(sfc).toContain('grid-auto-rows: 48px;');
+    expect(sfc).toContain('v-show="state.flag === true" style="grid-column: 1 / span 2; grid-row: 15 / span 2;"');
+    expect(sfc).not.toContain('text="触发"');
+    expect(sfc).not.toContain('text="弹窗按钮文本"');
   });
 });

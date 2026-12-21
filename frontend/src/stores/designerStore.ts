@@ -1,21 +1,27 @@
 import { defineStore } from 'pinia';
 import type { PageSchema, ComponentNode, MaterialItem, MaterialManifest } from '../types/designer';
 import { findNode } from '../utils/schemaTree';
-import { applyPatch, createPatch } from '../utils/jsonPatch';
+import { applyPatch } from '../utils/jsonPatch';
 
 import {
-  entrySize,
   type GridLayoutItem,
+  findContainingList,
   generateUniqueId,
   type HistoryEntry,
   rewriteActionTargets,
   rewriteNodeIds,
   shareBaseCanvas,
-  stripSharedCanvasLayer,
   toHistoryDoc
 } from './designerSchema';
+import { buildHistoryEntryFromSnapshot, trimHistoryStack } from './designerHistory';
 import { createInitialState, designerGetters } from './designerState';
-import { createBlackBoxNode, createLayer, createNodeFromMaterial, instantiateCompositeSnapshot } from './designerNodeFactory';
+import {
+  createBlackBoxNode,
+  createChildNodeFromMaterial,
+  createLayer,
+  createNodeFromMaterial,
+  instantiateCompositeSnapshot
+} from './designerNodeFactory';
 export const useDesignerStore = defineStore('designer', {
   state: createInitialState,
   getters: { ...designerGetters },
@@ -36,21 +42,13 @@ export const useDesignerStore = defineStore('designer', {
       const beforeSnap = this.historyPendingBefore;
       if (beforeSnap === null) return;
       this.historyPendingBefore = null;
-      const stack = this.historyPast;
-      const top = stack[stack.length - 1];
+      const top = this.historyPast[this.historyPast.length - 1];
       if (!top?.pending) return;
-      const before = JSON.parse(beforeSnap) as PageSchema;
-      stripSharedCanvasLayer(before);
-      const current = toHistoryDoc(this.pageSchema);
-      const ops = createPatch(before, current);
+      const entry = buildHistoryEntryFromSnapshot(beforeSnap, this.pageSchema);
       this.historyLastBefore = beforeSnap;
-      if (ops.length === 0) {
-        stack.pop();
-      } else {
-        stack[stack.length - 1] = { ops, inverse: createPatch(current, before) };
-      }
+      if (!entry) this.historyPast.pop();
+      else this.historyPast[this.historyPast.length - 1] = entry;
     },
-    /** 属性等直接改字段的操作：记下变更前快照，短时间多次输入合并成一步 */
     noteSchemaChange(previous: string) {
       if (this.suppressHistory) return;
       if (this.historyPending === null) this.historyPending = previous;
@@ -61,29 +59,17 @@ export const useDesignerStore = defineStore('designer', {
       }, 400);
     },
     trimHistory(stack: HistoryEntry[]) {
-      const newest = stack[stack.length - 1];
-      const size = newest ? entrySize(newest) : 0;
-      const maxSteps = size > 200000 ? 8 : size > 50000 ? 15 : 30;
-      while (stack.length > maxSteps) this.dropOldest(stack);
-      let total = stack.reduce((sum, item) => sum + entrySize(item), 0);
-      while (stack.length > 1 && total > 1_500_000) {
-        this.dropOldest(stack);
-        total = stack.reduce((sum, item) => sum + entrySize(item), 0);
-      }
+      trimHistoryStack(stack);
     },
     dropOldest(stack: HistoryEntry[]) {
       stack.shift();
     },
-    /** 把「snapshot → 当前」作为一步压入栈（patch 表达）；同源重复变更与空 diff 跳过 */
     pushEntry(stack: HistoryEntry[], snapshot: string) {
       this.finalizePendingEntry();
       if (snapshot === this.historyLastBefore) return;
-      const before = JSON.parse(snapshot) as PageSchema;
-      stripSharedCanvasLayer(before);
-      const current = toHistoryDoc(this.pageSchema);
-      const ops = createPatch(before, current);
-      if (ops.length === 0) return;
-      stack.push({ ops, inverse: createPatch(current, before) });
+      const entry = buildHistoryEntryFromSnapshot(snapshot, this.pageSchema);
+      if (!entry) return;
+      stack.push(entry);
       this.historyLastBefore = snapshot;
       this.trimHistory(stack);
     },
@@ -179,7 +165,6 @@ export const useDesignerStore = defineStore('designer', {
       this.activeChildren.push(newNode);
       this.selectNode(newNode.id);
     },
-    /** 复合物料拖入实例化：深拷贝快照 → 平移落点 → 重写 id/target → 推入画布（v2.0.0） */
     /** 复合物料拖入实例化：工厂完成平移 + id/target 重写，store 只负责入栈与选中 */
     addCompositeFromMaterial(manifest: MaterialManifest, dropX = 0, dropY = 0): string {
       const nodes = instantiateCompositeSnapshot(manifest, dropX, dropY);
@@ -189,7 +174,6 @@ export const useDesignerStore = defineStore('designer', {
       this.selectNode(nodes[0].id);
       return nodes[0].id;
     },
-    /** 黑盒物料拖入：创建带 materialRef 的单一实例节点（渲染/出码按引用解析） */
     /** 黑盒物料拖入：创建带 materialRef 的单一实例节点（渲染/出码按引用解析） */
     addBlackBoxFromMaterial(manifest: MaterialManifest, x = 0, y = 0): string {
       this.recordHistory();
@@ -231,24 +215,11 @@ export const useDesignerStore = defineStore('designer', {
       });
     },
     removeNode(id: string) {
-      const locate = (nodes: ComponentNode[]): ComponentNode[] | null => {
-        if (nodes.some((node) => node.id === id)) return nodes;
-        for (const node of nodes) {
-          if (node.children) {
-            const found = locate(node.children);
-            if (found) return found;
-          }
-        }
-        return null;
-      };
-      const list = locate(this.activeChildren);
+      const list = findContainingList(this.activeChildren, id);
       if (!list) return;
       this.recordHistory();
-      const idx = list.findIndex((node) => node.id === id);
-      list.splice(idx, 1);
-      if (this.selectedNodeId === id) {
-        this.selectNode(null);
-      }
+      list.splice(list.findIndex((node) => node.id === id), 1);
+      if (this.selectedNodeId === id) this.selectNode(null);
     },
     /** 容器内子节点按数组顺序前后移动（弹性容器的排布顺序） */
     moveChild(parentId: string, childId: string, delta: number) {
@@ -277,25 +248,9 @@ export const useDesignerStore = defineStore('designer', {
       if (!parent) return false;
       this.recordHistory();
       if (!parent.children) parent.children = [];
-      const id = generateUniqueId(material.type);
-      parent.children.push({
-        id,
-        type: material.type,
-        label: material.label,
-        layout: {
-          x: 0,
-          y: 0,
-          w: material.defaultLayout.w,
-          h: material.defaultLayout.h,
-          i: id
-        },
-        props: JSON.parse(JSON.stringify(material.defaultProps || {})),
-        attrs: JSON.parse(JSON.stringify(material.defaultAttrs || {})),
-        config: material.defaultConfig ? JSON.parse(JSON.stringify(material.defaultConfig)) : undefined,
-        style: {},
-        events: {}
-      });
-      this.selectNode(id);
+      const child = createChildNodeFromMaterial(material);
+      parent.children.push(child);
+      this.selectNode(child.id);
       return true;
     },
     copySelectedNode() {

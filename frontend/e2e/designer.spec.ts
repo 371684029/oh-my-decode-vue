@@ -184,7 +184,7 @@ test.describe('低代码设计器核心闭环', () => {
   });
 
   test('保存后可以从列表删除', async ({ page, request }) => {
-    const health = await request.get('http://localhost:3001/health').catch(() => null);
+    const health = await request.get(process.env.E2E_HEALTH_URL || '/health').catch(() => null);
     test.skip(!health?.ok(), '后端不可用');
 
     await addMaterial(page, '按钮');

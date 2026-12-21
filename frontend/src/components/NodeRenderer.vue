@@ -16,7 +16,7 @@
       aria-hidden="true"
     />
 
-    <el-card v-else-if="node.type === 'pro-container'" class="pro-container-box">
+    <el-card v-else-if="node.type === 'pro-container'" class="pro-container-box fill-control">
       <template #header>
         <div class="card-header">
           <span style="font-weight: 600">{{ np(node).title || '嵌套弹性容器' }}</span>
@@ -50,6 +50,7 @@
     <!-- Element Plus 原生组件 -->
     <el-button
       v-else-if="node.type === 'el-button'"
+      class="fill-control"
       :type="np(node).type || 'primary'"
       :size="np(node).size || 'default'"
       @click="triggerNodeEvent(node, 'click', $event)"
@@ -59,6 +60,7 @@
 
     <el-input
       v-else-if="node.type === 'el-input'"
+      class="fill-control fill-input"
       :placeholder="np(node).placeholder"
       :clearable="np(node).clearable"
       @change="triggerNodeEvent(node, 'change', $event)"
@@ -66,37 +68,45 @@
 
     <el-card
       v-else-if="node.type === 'el-card'"
+      class="fill-control"
       :header="np(node).header"
       :shadow="np(node).shadow || 'always'"
-      style="width: 100%"
     >
       <p style="color: #606266; font-size: 14px">{{ np(node).content || '卡片内容区域' }}</p>
     </el-card>
 
-    <el-tag v-else-if="node.type === 'el-tag'" :type="np(node).type || 'success'" :effect="np(node).effect || 'light'">
+    <el-tag
+      v-else-if="node.type === 'el-tag'"
+      class="fill-control"
+      :type="np(node).type || 'success'"
+      :effect="np(node).effect || 'light'"
+    >
       {{ np(node).text || '标签' }}
     </el-tag>
 
     <el-alert
       v-else-if="node.type === 'el-alert'"
+      class="fill-control"
       :title="np(node).title"
       :type="np(node).type || 'info'"
       :show-icon="np(node).showIcon"
       :closable="np(node).closable"
-      style="width: 100%"
     />
 
     <el-switch
       v-else-if="node.type === 'el-switch'"
       v-model="node.props.value"
+      class="fill-control fill-switch"
       :active-text="np(node).activeText"
       :inactive-text="np(node).inactiveText"
       @change="triggerNodeEvent(node, 'change', $event)"
     />
 
-    <el-divider v-else-if="node.type === 'el-divider'" :content-position="np(node).contentPosition || 'center'">
-      {{ np(node).text }}
-    </el-divider>
+    <div v-else-if="node.type === 'el-divider'" class="fill-divider">
+      <el-divider :content-position="np(node).contentPosition || 'center'">
+        {{ np(node).text }}
+      </el-divider>
+    </div>
 
     <GenericElNode v-else-if="node.type.startsWith('el-')" :node="node" />
 
@@ -174,9 +184,37 @@ const onDropIntoContainer = (event: DragEvent) => {
 <style scoped>
 .node-renderer-root {
   width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+.fill-control {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+.fill-input :deep(.el-input__wrapper) {
+  height: 100%;
+  box-sizing: border-box;
+}
+.fill-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fill-divider {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.fill-divider :deep(.el-divider) {
+  margin: 0;
+  width: 100%;
 }
 .pro-container-box {
   width: 100%;
+  overflow: auto;
 }
 .container-inner {
   min-height: 40px;

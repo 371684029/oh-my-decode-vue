@@ -36,7 +36,7 @@
       </el-table-column>
       <el-table-column label="操作" width="230" align="right">
         <template #default="{ row }">
-          <el-dropdown trigger="click" @command="(cmd) => handleExport(asManifest(row), cmd)">
+          <el-dropdown trigger="click" @command="(cmd: string) => handleExport(asManifest(row), cmd)">
             <el-button size="small" link>
               导出
               <el-icon><ArrowDown /></el-icon>
