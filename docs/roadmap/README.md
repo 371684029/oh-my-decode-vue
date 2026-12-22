@@ -77,6 +77,7 @@
 |------|------|------|
 | [FUTURE_DIRECTIONS.md](./FUTURE_DIRECTIONS.md) | 🧊 未落地项冻结 | 体验与架构方向目录 |
 | [ARCH_RECOMMENDATIONS.md](./ARCH_RECOMMENDATIONS.md) | 🧊 建议集 | 深度技术建议；采纳须改 plan |
+| [VERSIONING.md](./VERSIONING.md) | ✅ 已采纳 | 发布口径、不合理处与 2.16 收口理由 |
 
 ---
 
