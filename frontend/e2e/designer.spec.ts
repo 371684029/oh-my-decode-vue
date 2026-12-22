@@ -6,10 +6,19 @@ async function addMaterial(page: Page, label: string) {
   await page.locator('.material-item', { hasText: label }).click();
 }
 
+function inspector(page: Page) {
+  return page.locator('.inspector-pane');
+}
+
+async function openInspector(page: Page) {
+  await page.getByRole('button', { name: '属性' }).click();
+  await expect(inspector(page)).toBeVisible();
+}
+
 async function closeDrawer(page: Page) {
-  const drawer = page.locator('.el-drawer');
+  const drawer = inspector(page);
   if (await drawer.isVisible()) {
-    await drawer.locator('.el-drawer__close-btn').click();
+    await drawer.getByRole('button', { name: '关闭' }).click();
     await expect(drawer).toBeHidden();
   }
 }
@@ -21,7 +30,7 @@ test.describe('低代码设计器核心闭环', () => {
   });
 
   test('页面加载显示标题与物料面板', async ({ page }) => {
-    await expect(page.locator('.logo-text')).toContainText('低代码前端可视化平台');
+    await expect(page.locator('.logo-text')).toContainText('Low-Code Studio');
     await expect(page.locator('.material-panel')).toBeVisible();
     await expect(page.locator('.canvas-container')).toBeVisible();
   });
@@ -32,10 +41,10 @@ test.describe('低代码设计器核心闭环', () => {
     await expect(page.locator('.node-type-tag').first()).toContainText('高端表格');
   });
 
-  test('选中节点打开属性抽屉并可切换数据源/事件 Tab', async ({ page }) => {
+  test('选中节点打开属性栏并可切换数据源/事件 Tab', async ({ page }) => {
     await addMaterial(page, '按钮');
-    const drawer = page.locator('.el-drawer');
-    await expect(drawer).toBeVisible();
+    await openInspector(page);
+    const drawer = inspector(page);
 
     await drawer.getByRole('tab', { name: '数据源' }).click();
     await expect(drawer.locator('text=接口数据源绑定')).toBeVisible();
@@ -83,8 +92,8 @@ test.describe('低代码设计器核心闭环', () => {
     await expect(dialog).toBeHidden();
 
     await addMaterial(page, '按钮');
-    const drawer = page.locator('.el-drawer');
-    await expect(drawer).toBeVisible();
+    await openInspector(page);
+    const drawer = inspector(page);
     await drawer.getByRole('tab', { name: '事件' }).click();
     await drawer.getByRole('button', { name: '添加动作' }).click();
     const eventPane = drawer.locator('.el-tab-pane:visible');
@@ -107,7 +116,8 @@ test.describe('低代码设计器核心闭环', () => {
     await panel.getByPlaceholder('JSON 值').blur();
 
     await addMaterial(page, '按钮');
-    const drawer = page.locator('.el-drawer');
+    await openInspector(page);
+    const drawer = inspector(page);
     await drawer.getByPlaceholder('留空始终显示，例如 {{ state.show === true }}').fill('{{ state.show === true }}');
     await closeDrawer(page);
 
@@ -120,13 +130,14 @@ test.describe('低代码设计器核心闭环', () => {
     await expect(button).toBeVisible();
   });
 
-  test('抽屉打开时仍可生成 Mock，试请求保留示例', async ({ page }) => {
+  test('属性栏打开时仍可生成 Mock，试请求保留示例', async ({ page }) => {
     await addMaterial(page, '高端表格');
+    await openInspector(page);
     await page.getByRole('button', { name: '生成 Mock 与接口文档' }).click();
     const dialog = page.getByRole('dialog', { name: '前端接口文档' });
     await expect(dialog).toContainText('/api/mock/');
     await dialog.getByRole('button', { name: '关闭', exact: true }).click();
-    await page.getByRole('tab', { name: '数据源' }).click();
+    await inspector(page).getByRole('tab', { name: '数据源' }).click();
     await page.getByRole('button', { name: '试请求并预览' }).click();
     await expect(page.locator('.el-message').last()).toContainText('请求成功');
     await expect(page.locator('.pro-table-wrapper').getByText('张三')).toBeVisible();
@@ -135,15 +146,17 @@ test.describe('低代码设计器核心闭环', () => {
 
   test('表单项下移后画布顺序跟着变', async ({ page }) => {
     await addMaterial(page, '高端表单');
-    await page.getByRole('tab', { name: '高级 Config' }).click();
-    await page.locator('.el-drawer').getByRole('button', { name: '下移' }).first().click();
+    await openInspector(page);
+    await inspector(page).getByRole('tab', { name: '高级 Config' }).click();
+    await inspector(page).getByRole('button', { name: '下移' }).first().click();
     await expect(page.locator('.pro-form-wrapper .el-form-item__label').first()).toContainText('性别');
   });
 
   test('改过的占位提示出现在 Vue 和 HTML 导出', async ({ page }) => {
     await addMaterial(page, '高端表单');
-    await page.getByRole('tab', { name: '高级 Config' }).click();
-    await page.locator('.el-drawer').getByPlaceholder('占位提示').first().fill('请填写账号');
+    await openInspector(page);
+    await inspector(page).getByRole('tab', { name: '高级 Config' }).click();
+    await inspector(page).getByPlaceholder('占位提示').first().fill('请填写账号');
     await page.getByRole('button', { name: '导出代码' }).click();
     const dialog = page.getByRole('dialog', { name: '零废码出码引擎 - 导出代码' });
     await expect(dialog).toContainText('请填写账号');

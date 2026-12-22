@@ -1,8 +1,8 @@
 # 低代码前端可视化平台
 
-拖拽搭页面，再导出成能运行的前端代码。已发布版本 **v2.11.0**。`main` 已合入 v2.12–v2.15 的代码，发布收口见 [2.16.0_PLAN.md](docs/roadmap/2.16.0_PLAN.md)。
+拖拽搭页面，再导出成能运行的前端代码。当前版本 **v2.16.0**。
 
-页面在设计器里是一份 JSON Schema。表格、表单和按钮都由这份 Schema 渲染。导出时，同一份 Schema 生成 Vue 单文件组件、独立 HTML，以及由这两种组件组成的语料库。平台不生成后端业务代码。页面 JSON 存在本地文件里，SQLite 只记操作日志。
+页面在设计器里是一份 JSON Schema。表格、表单和按钮都由这份 Schema 渲染。导出时，同一份 Schema 生成 Vue 单文件组件、独立 HTML，以及由这两种组件组成的语料库。平台不生成后端业务代码。页面 JSON 存在本地文件里，操作日志默认记在内存适配器中。
 
 文档与范围：**[docs/README.md](docs/README.md)** · 红绿线 **[spec-red-green-lines.md](docs/spec-red-green-lines.md)**
 
@@ -43,9 +43,9 @@
 - **页面可以收尾**：改标题、保存、载入、删除、恢复上一份备份。撤销和重做覆盖拖拽和属性修改。
 - **生成即物料（自我循环）**：画布上选中任意组件组，一键打包为自定义物料；物料可拖拽复用、导出自描述代码（Vue / HTML 内嵌物料定义）、再导入还原——平台能消化自己生成的产物。
 - **黑盒物料与版本管理**：物料可打包为"黑盒"（带 inputs/outputs 契约与不可变版本）。实例锁定具体版本、显式升级/回滚；发布新版本、差异对比、归档、fork、批量升级实例一应俱全。
-- **设计器体验（v2.2.0）**：分栏属性栏（选中不挡画布）、真组件画布、可视可选网格、Schema JSON 可编、Spacer、ProForm 逐项宽高；Element Plus 可画布物料覆盖；草稿契约编辑与 major 发布确认。
+- **设计器体验（v2.2.0）**：分栏属性栏（选中不挡画布）、真组件画布、可视可选网格、Schema JSON 只读查看、Spacer、ProForm 逐项宽高；Element Plus 可画布物料覆盖；草稿契约编辑与 major 发布确认。
 - **设计器手势与反馈（v2.3.0）**：节点条网格 ±、右键/双击开属性、常驻快捷键提示、Props+Attrs 合并、数据源 Tab 置末、拖拽淡网格可见、表格行操作友好提示。
-- **本地保存**：Schema 写到 `backend/storage/pages/*.json`。保存、删除和恢复记在 SQLite。
+- **本地保存**：Schema 写到 `backend/storage/pages/*.json`。保存、删除和恢复记在内存日志适配器，进程重启后日志清空。
 
 管道编排、远程物料、协同和登录不在当前版本里：复杂能力见 v3.0，企业级见 v4.0（`docs/roadmap/`）。
 
@@ -54,7 +54,7 @@
 - **Component - API - Event (CAE) 三角解耦模型**：REST 数据源、最小动作链、物料黑盒引用与版本契约已实现；GraphQL、Event Flow Orchestrator 归 **v3.0**。
 - **数据与事件管道编排 (Pipeline Orchestration)**：生命周期管道、页面路由跳转 — **v3.0**。
 - **物料市场 / 远程物料 SDK / Module Federation / 可视化逻辑流** — **v3.0**（[`3.0.0_PLAN.md`](docs/roadmap/3.0.0_PLAN.md)）。
-- **多人协同 / RBAC / SSO / 分布式存储 / CI/CD** — **v4.0**（`4.0.0_PLAN.md` 尚未编写）。
+- **多人协同 / RBAC / SSO / 分布式存储 / CI/CD** — **v4.0**（[`4.0.0_PLAN.md`](docs/roadmap/4.0.0_PLAN.md)）。
 
 ---
 
@@ -84,7 +84,7 @@
 | 自我循环物料（打包 / 自描述导出 / 导入还原）                         | v2.0      |
 | 黑盒引用 + 契约 (inputs / outputs)                                   | v2.1      |
 | 物料版本管理（草稿 / 不可变发布 / 锁定 / 升级 / 回滚 / 差异 / fork） | v2.1      |
-| 本地持久化 + SQLite 审计 + 引用保护                                  | v1.x–v2.1 |
+| 本地持久化 + 内存审计日志 + 引用保护                                  | v1.x–v2.1 |
 
 ### 结构债务与冻结（摘要）
 
@@ -156,11 +156,11 @@
 | **后端 Web 框架**  | Express               | `4.x`            | RESTful API 服务框架                               |
 | **Schema 校验**    | Zod                   | `4.x`            | 页面 Schema 落盘前结构强校验与字段长度限制         |
 | **JSON 文件存储**  | Node File System      | `fs/promises`    | 持久化存储 Schema JSON 配置文件                    |
-| **日志数据库**     | SQLite                | `better-sqlite3` | 本地轻量级审计日志数据库                           |
+| **审计日志**       | MemoryLogStore        | 可插拔适配器     | 默认内存存储，进程重启后清空                       |
 | **共享类型与工具** | `@lowcode/shared`     | —                | Monorepo 共享：类型 + 少量纯函数（如 jsonPatch）   |
 | **单元测试**       | Vitest                | `4.x`            | 前端与后端：Store / 出码 / 表达式 / 数据源 / 存储  |
 | **代码规范**       | ESLint + Prettier     | `10.x` / `3.x`   | 0 error / 0 warning，统一代码风格                  |
-| **CI/CD**          | GitHub Actions        | —                | 双 Node 版本：typecheck → lint → test → build      |
+| **CI/CD**          | GitHub Actions        | —                | 双 Node 版本：typecheck → lint → test → build → e2e |
 | **工程化 & 规范**  | TypeScript            | `6.x`            | 前后端与 shared 使用同一主版本                     |
 
 ---
@@ -169,7 +169,7 @@
 
 ```text
 low-code-platform/
-├── .github/workflows/      # GitHub Actions CI（typecheck → lint → test → build）
+├── .github/workflows/      # GitHub Actions CI（typecheck → lint → test → build → e2e）
 ├── docs/                   # 文档集
 │   ├── implemented/        # 技术规范 (CAE/物料/组件 I/O/管道编排) 与优化报告
 │   └── roadmap/            # 各版本规划与路线图 (0.x ~ 4.0.0)
@@ -194,7 +194,7 @@ low-code-platform/
 │   ├── src/
 │   │   ├── controllers/    # Schema CRUD / 物料与版本控制器 (materialController.ts)
 │   │   ├── middleware/     # X-Api-Key 认证
-│   │   ├── db/             # SQLite logs.db 初始化脚本
+│   │   ├── db/             # 审计日志适配器（默认 MemoryLogStore）
 │   │   ├── services/       # 存储 (storageService/materialService/materialVersionService) + 引用扫描 / 批量升级
 │   │   ├── utils/          # JSON Patch 审计差异 + 版本判定 (versionClassify.ts)
 │   │   ├── validation/     # Zod 落盘强校验 (schemaValidation.ts / materialValidation.ts)
@@ -203,7 +203,7 @@ low-code-platform/
 │   │   ├── pages/          # 页面配置 JSON 集合 (*.json)
 │   │   ├── components/     # 组件配置 JSON 集合 (*.json)
 │   │   └── materials/      # 物料目录：<id>/{manifest.json, draft.json, versions/<v>.json}
-│   ├── data/               # SQLite 数据库存储目录 (logs.db)
+│   ├── data/               # 预留日志目录（当前默认不落盘）
 │   ├── eslint.config.mjs   # ESLint flat config（TS + prettier 协调）
 │   ├── package.json
 │   └── tsconfig.json
@@ -227,10 +227,11 @@ npm install
 ### 2. 启动开发服务器
 
 ```bash
-# 启动后端 REST API 服务 (运行于 http://localhost:3000)
-npm run dev:backend
+# 构建前端并由后端一并提供设计器与 API (运行于 http://localhost:3000)
+npm run dev
 
-# 启动前端 Vite 低代码设计器 (运行于 http://localhost:5173)
+# 或分别启动：后端 http://localhost:3000 ，前端 Vite http://localhost:5173
+npm run dev:backend
 npm run dev:frontend
 ```
 
@@ -246,7 +247,8 @@ npm run build
 ```bash
 npm run typecheck   # 前后端类型检查
 npm run lint        # ESLint（0 error / 0 warning 门槛）
-npm run test        # Vitest：前端 33 文件 270+ 项 + 后端 11 文件 109 项
+npm run test        # Vitest：前端与后端单元测试
+npm run test:e2e    # Playwright 核心闭环（需先能启动设计器）
 npm run format      # Prettier 全仓格式化
 ```
 
@@ -258,10 +260,10 @@ npm run format      # Prettier 全仓格式化
 | :--------- | :------------------------- | :-------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
 | **GET**    | `/api/schemas`             | 获取页面/组件 JSON 列表                                                                       | `?type=page` 或 `?type=component`                                                                    |
 | **GET**    | `/api/schemas/:id`         | 读取指定 ID 的 Schema 内容                                                                    | `?type=page`                                                                                         |
-| **POST**   | `/api/schemas`             | 保存 Schema 至本地 `.json` 文件并记录 SQLite 日志（落盘前 Zod 结构强校验 + 脚本字段长度上限） | Body: `PageSchema` JSON 对象                                                                         |
+| **POST**   | `/api/schemas`             | 保存 Schema 至本地 `.json` 文件并记录审计日志（落盘前 Zod 结构强校验 + 脚本字段长度上限） | Body: `PageSchema` JSON 对象                                                                         |
 | **PATCH**  | `/api/schemas/:id`         | 增量保存：对已存 Schema 应用 RFC 6902 JSON Patch，Zod 校验后落盘并记录审计差异                | Body: `{ "ops": JsonPatchOp[], "baseVersion"?: string }`（`baseVersion` 乐观并发校验，不符返回 409） |
-| **DELETE** | `/api/schemas/:id`         | 删除 Schema 配置文件并记录 SQLite 日志                                                        | `?type=page`                                                                                         |
-| **GET**    | `/api/logs`                | 查询 SQLite 操作审计日志                                                                      | `?pageId=xxx` (可选)                                                                                 |
+| **DELETE** | `/api/schemas/:id`         | 删除 Schema 配置文件并记录审计日志                                                            | `?type=page`                                                                                         |
+| **GET**    | `/api/logs`                | 查询操作审计日志（默认内存存储）                                                              | `?pageId=xxx` (可选)                                                                                 |
 | **GET**    | `/api/schemas/:id/backups` | 列出该 Schema 的备份代数                                                                      | `?type=page`                                                                                         |
 | **POST**   | `/api/schemas/:id/restore` | 从指定备份代恢复                                                                              | Body: `{ "index": 1 }`                                                                               |
 
@@ -285,7 +287,7 @@ npm run format      # Prettier 全仓格式化
 | **POST**   | `/api/materials/:id/fork`             | 从指定版本派生新物料                                     | Body: `{ fromVersion, newType, label, icon }`  |
 | **POST**   | `/api/pages/upgrade-material`         | 批量升级：改写页面中引用某物料旧版本的实例               | Body: `{ materialId, fromVersion, toVersion }` |
 
-配置了环境变量 `API_KEY` 后，以上接口要求请求头 `X-Api-Key`。`CORS_ORIGIN` 默认 `http://localhost:5173`，`HOST` 默认 `127.0.0.1`。
+配置了环境变量 `API_KEY` 后，以上接口要求请求头 `X-Api-Key`。未设置 `CORS_ORIGIN` 时放行全部来源；设置后按逗号分隔白名单校验，配置项默认值为 `http://localhost:3000`。`HOST` 默认 `0.0.0.0`，`PORT` 默认 `3000`。
 
 `VITE_API_KEY` 会打进前端包，只适合挡住对本机端口的随意扫描，不能当作用户口令或服务端机密。未配置 `API_KEY` 时接口保持开放，方便本地开发。
 
@@ -295,8 +297,8 @@ npm run format      # Prettier 全仓格式化
 
 | 版本 | 主题 | 文档 |
 |------|------|------|
-| v2.16.0 | 发布收口（规划中）：E2E、锁文件、版本号、README 事实 | [2.16.0_PLAN.md](docs/roadmap/2.16.0_PLAN.md) |
-| v2.12–v2.15 | 代码已合入，发布未收口 | [roadmap/README.md](docs/roadmap/README.md) |
+| v2.16.0 | 发布收口：E2E、锁文件、版本号、README 事实 | [2.16.0_PLAN.md](docs/roadmap/2.16.0_PLAN.md) |
+| v2.12–v2.15 | 安全、结构债务与画布体验，能力随 2.16 对外 | [roadmap/README.md](docs/roadmap/README.md) |
 | v2.11.0 | 画布快捷键 `handleDesignerKeydown` 可测化 | [2.11.0_PLAN.md](docs/roadmap/2.11.0_PLAN.md) |
 | v2.10.0 | 工厂 + `useDrawerNode` 单测 | [2.10.0_PLAN.md](docs/roadmap/2.10.0_PLAN.md) |
 | v2.9.0 | `catch` 口径 + 拆分模块单测 | [2.9.0_PLAN.md](docs/roadmap/2.9.0_PLAN.md) |
@@ -305,6 +307,20 @@ npm run format      # Prettier 全仓格式化
 ---
 
 ## 📝 版本变更历史 (Changelog)
+
+### 📌 v2.16.0 (2026-12) — 发布收口
+
+- 修复 E2E：属性栏选择器改为 `.inspector-pane`，顶栏标题断言与 `Low-Code Studio` 对齐。
+- 统一根目录、frontend、backend、shared 版本号为 `2.16.0`，并同步 `package-lock.json`。
+- README 与代码对齐：内存审计日志、CORS / HOST 默认值、Schema JSON 只读。
+- CI 安装改回 `npm ci`，发布门包含 E2E。
+
+### 📌 v2.12.0 – v2.15.0 (2026-12) — 安全、债务与画布体验
+
+- **v2.12.0**：DOMPurify 真接入、文档红线自查、CI / E2E 端口对齐。
+- **v2.13.0**：Schema 深度上限、SSRF 同源校验、日志适配器、大文件减负。
+- **v2.14.0**：画布紧凑默认值、网格对齐、拖拽反馈。
+- **v2.15.0**：桌面端聚焦（R07）、页面宽高、出码栅格对齐。
 
 ### 📌 v2.11.0 (2026-11) — 画布快捷键逻辑单测
 
@@ -347,4 +363,4 @@ npm run format      # Prettier 全仓格式化
 | **[implemented/README.md](docs/implemented/README.md)** | 技术规范一览（CAE / 物料 / I/O / 结构债务档案） |
 | **[roadmap/README.md](docs/roadmap/README.md)** | **版本总表**（0.0.1 → 4.0，含 v2.9 维护） |
 
-已发布线：**v2.11.0**。代码线与收口计划见 **[roadmap/README.md](docs/roadmap/README.md)** 与 **[v2.16.0_PLAN.md](docs/roadmap/2.16.0_PLAN.md)**。
+已发布线：**v2.16.0**。版本总表见 **[roadmap/README.md](docs/roadmap/README.md)**。
