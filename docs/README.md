@@ -2,8 +2,9 @@
 
 | 属性 | 内容 |
 |------|------|
-| 产品版本 | **v2.11.0**（`package.json`） |
-| 维护线 | v2.11.0 已收口；见 [2.11.0_PLAN.md](./roadmap/2.11.0_PLAN.md) |
+| 已发布版本 | **v2.11.0**（`package.json`） |
+| 代码线 | v2.12.0–v2.15.0 已合入，发布未收口 |
+| 进行中 | [2.16.0_PLAN.md](./roadmap/2.16.0_PLAN.md) |
 
 上手见 [README.md](../README.md)。**能不能做** → [spec-red-green-lines.md](./spec-red-green-lines.md)。**怎么写文档** → [spec-doc-conventions.md](./spec-doc-conventions.md)。
 
@@ -56,7 +57,8 @@ docs/
 明细表请直接打开子索引（避免双份维护）：
 
 - **[技术规范一览](./implemented/README.md)** — CAE、物料、I/O、管道（远期）、0.2 优化报告
-- **[版本总表](./roadmap/README.md)** — 0.0.1 → 4.0 状态与链接；含 [2.9.0_PLAN.md](./roadmap/2.9.0_PLAN.md)
+- **[版本总表](./roadmap/README.md)** — 0.0.1 → 4.0 状态与链接；当前收口见 [2.16.0_PLAN.md](./roadmap/2.16.0_PLAN.md)
+- **[版本规划合理性](./roadmap/VERSIONING.md)** — 已发布 / 部分落地口径与 2.16 收口理由
 
 ---
 
@@ -80,3 +82,4 @@ docs/
 | 2026-12-20 | 归档 [PROJECT_AUDIT_2026-12.md](./implemented/PROJECT_AUDIT_2026-12.md)；同步 [spec-red-green-lines.md](./spec-red-green-lines.md) M05–M10；新增 [2.12.0_PLAN.md](./roadmap/2.12.0_PLAN.md) 与 [2.13.0_PLAN.md](./roadmap/2.13.0_PLAN.md) |
 | 2026-12-20 | 新增 [2.14.0_PLAN.md](./roadmap/2.14.0_PLAN.md)（画布操作细节、紧凑默认值、网格对齐修复与开源参考） |
 | 2026-12-20 | 更新 [spec-red-green-lines.md](./spec-red-green-lines.md) 新增红线 R07；新增 [2.15.0_PLAN.md](./roadmap/2.15.0_PLAN.md) |
+| 2026-12-22 | 区分已发布线 2.11.0 与代码线 2.12–2.15；新增 2.16 收口计划、4.0 规划与 VERSIONING 说明 |
