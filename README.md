@@ -1,6 +1,6 @@
 # 低代码前端可视化平台
 
-拖拽搭页面，再导出成能运行的前端代码。当前版本 **v2.11.0**。
+拖拽搭页面，再导出成能运行的前端代码。已发布版本 **v2.11.0**。`main` 已合入 v2.12–v2.15 的代码，发布收口见 [2.16.0_PLAN.md](docs/roadmap/2.16.0_PLAN.md)。
 
 页面在设计器里是一份 JSON Schema。表格、表单和按钮都由这份 Schema 渲染。导出时，同一份 Schema 生成 Vue 单文件组件、独立 HTML，以及由这两种组件组成的语料库。平台不生成后端业务代码。页面 JSON 存在本地文件里，SQLite 只记操作日志。
 
@@ -295,6 +295,8 @@ npm run format      # Prettier 全仓格式化
 
 | 版本 | 主题 | 文档 |
 |------|------|------|
+| v2.16.0 | 发布收口（规划中）：E2E、锁文件、版本号、README 事实 | [2.16.0_PLAN.md](docs/roadmap/2.16.0_PLAN.md) |
+| v2.12–v2.15 | 代码已合入，发布未收口 | [roadmap/README.md](docs/roadmap/README.md) |
 | v2.11.0 | 画布快捷键 `handleDesignerKeydown` 可测化 | [2.11.0_PLAN.md](docs/roadmap/2.11.0_PLAN.md) |
 | v2.10.0 | 工厂 + `useDrawerNode` 单测 | [2.10.0_PLAN.md](docs/roadmap/2.10.0_PLAN.md) |
 | v2.9.0 | `catch` 口径 + 拆分模块单测 | [2.9.0_PLAN.md](docs/roadmap/2.9.0_PLAN.md) |
@@ -345,4 +347,4 @@ npm run format      # Prettier 全仓格式化
 | **[implemented/README.md](docs/implemented/README.md)** | 技术规范一览（CAE / 物料 / I/O / 结构债务档案） |
 | **[roadmap/README.md](docs/roadmap/README.md)** | **版本总表**（0.0.1 → 4.0，含 v2.9 维护） |
 
-当前发布线：**v2.11.0**；维护记录见 **[v2.11.0_PLAN.md](docs/roadmap/2.11.0_PLAN.md)**。
+已发布线：**v2.11.0**。代码线与收口计划见 **[roadmap/README.md](docs/roadmap/README.md)** 与 **[v2.16.0_PLAN.md](docs/roadmap/2.16.0_PLAN.md)**。
