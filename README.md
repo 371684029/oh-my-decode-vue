@@ -10,26 +10,38 @@
 
 ## 界面一览
 
-左侧物料、中间栅格画布、顶栏预览 / Mock / 导出 / 保存（拖入高端表格与表单后的典型画布）。
+当前界面是 v2.16.0 设计器。下面几张图分别对应栅格画布、属性配置、预览和出码。
 
-<img src="docs/assets/designer.png" alt="设计器画布：表格与表单" width="100%" />
+<img src="docs/assets/designer.png" alt="设计器栅格画布：12 列网格上的表格与表单" width="100%" />
 
-<p align="center"><sub>设计器主画布</sub></p>
+<p align="center"><sub>栅格画布：打开「始终网格」后，12 列格子可见。表格和表单按格子占位，选中节点后可用 W± / H± 改宽高。</sub></p>
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/assets/export-vue.png" alt="导出 Vue 单文件组件" width="100%" />
-      <p align="center"><sub>多目标出码（Vue / WC / HTML）</sub></p>
+      <img src="docs/assets/form-config.png" alt="属性栏配置表单项" width="100%" />
+      <p align="center"><sub>属性栏：选中表单后点「属性」，在高级 Config 里改字段、占位提示和上下移。</sub></p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/preview.png" alt="纯预览" width="100%" />
-      <p align="center"><sub>纯预览（无搭建控件）</sub></p>
+      <img src="docs/assets/preview.png" alt="纯预览模式" width="100%" />
+      <p align="center"><sub>纯预览：隐藏物料栏、网格和搭建控件，只保留页面本身。</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/assets/export-vue.png" alt="导出 Vue 单文件组件" width="100%" />
+      <p align="center"><sub>多目标出码：同一份 Schema 生成 Vue SFC，也可切到 Web Component 和独立 HTML。</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/assets/corpus.png" alt="导出语料库 JSONL" width="100%" />
+      <p align="center"><sub>语料库：每个页面各有一条 Vue 记录和一条 HTML 记录，可复制或下载 JSONL。</sub></p>
     </td>
   </tr>
 </table>
 
-更多界面截图（属性抽屉、语料库、Mock 文档等）见 **`docs/assets/`**：`form-config.png`、`corpus.png`、`api-doc.png`。
+<img src="docs/assets/api-doc.png" alt="Mock 与前端接口文档" width="100%" />
+
+<p align="center"><sub>Mock 与接口文档：未绑定真实接口时，可按当前表格生成 `/api/mock/` 地址、请求参数和响应示例。</sub></p>
 
 ---
 
